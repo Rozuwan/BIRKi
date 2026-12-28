@@ -1,0 +1,243 @@
+# API Contract
+
+Base path: `/api`.
+Auth header: `Authorization: Bearer <token>`.
+Roles: `admin > manager > cashier`; `own` means the resource belongs to the current cashier.
+All responses use JSON. Exact error body shape: OPEN — use one consistent `{ message }` error shape across the API.
+Money values in requests and responses are integer paisa. Client never sends trusted totals, prices or points calculations.
+
+## Health and auth
+
+### GET /api/health
+Description: server health check.
+Access: Public
+Request: none
+Success: 200 `{ status: "OK", message: "POS Server is running" }`
+Errors: none expected
+
+### POST /api/auth/login
+Description: email/password login. No signup or OTP.
+Access: Public, rate-limited
+Request: `{ "email": "admin@example.com", "password": "secret123" }`
+Success: 200 `{ "token": "<jwt>", "user": { "id", "name", "email", "role" } }`
+Errors: 400 missing fields; 401 wrong credentials or inactive account; 429 rate limited
+
+### GET /api/auth/me
+Description: current active user.
+Access: Any active user
+Request: none
+Success: 200 `{ "id", "name", "email", "role" }`
+Errors: 401 invalid/expired token, inactive user or tokenVersion mismatch
+
+## Users
+Access: Admin only.
+
+### GET /api/users
+Description: list users.
+Success: 200 array of safe users (no passwordHash)
+
+### POST /api/users
+Description: create Manager or Cashier.
+Request: `{ "name", "email", "password", "role": "manager" | "cashier" }`
+Success: 201 safe user
+Errors: 400 validation; 409 duplicate email; admin role rejected
+
+### PATCH /api/users/:id/status
+Description: activate or deactivate user.
+Request: `{ "isActive": true | false }`
+Success: 200 safe user
+Errors: 400/409 admin cannot be deactivated; 404 not found
+
+### PATCH /api/users/:id/password
+Description: reset user password; min 8 characters; increments tokenVersion ending sessions.
+Request: `{ "password": "newpassword" }`
+Success: 200 safe user
+Errors: 400 invalid password; 404 not found; admin cannot be reset through API
+
+No update-role or delete-user route is defined in spec. OPEN: confirm if those routes are excluded permanently.
+
+## Categories
+Minimum role noted per route.
+
+### GET /api/categories
+Access: Any active user
+Success: 200 list of categories
+
+### POST /api/categories
+Access: Manager+
+Request: `{ "name" }`
+Success: 201 category
+Errors: 400 validation; 409 duplicate name
+
+### PUT /api/categories/:id
+Access: Manager+
+Request: `{ "name"?, "isActive"? }` (whitelisted fields)
+Success: 200 category
+Errors: 400 validation; 404 not found; 409 duplicate name or invalid deactivate
+
+### DELETE /api/categories/:id
+Access: Manager+
+Description: deactivate category (no hard delete).
+Success: 200 deactivated category
+Errors: 404 not found; 409 category has active products
+
+## Products
+Cost prices are hidden from cashiers in all responses.
+
+### GET /api/products
+Access: Any active user
+Query: search/filter per screen spec; exact query names OPEN unless implemented elsewhere.
+Success: 200 active products; cashier responses omit `costPrice`
+
+### GET /api/products/:id
+Access: Any active user
+Success: 200 product; cashier omits `costPrice`
+Errors: 404 missing/inactive as defined by implementation
+
+### POST /api/products
+Access: Manager+
+Description: create product; optional opening stock logged in same transaction.
+Request: whitelisted product fields `name, sku, category, costPrice, sellingPrice, stock?, lowStockThreshold, imageUrl?, imageFileId?`
+Success: 201 product
+Errors: 400 validation; 409 duplicate SKU; inactive category rejected
+
+### PUT /api/products/:id
+Access: Manager+
+Description: edit catalog; cannot change stock.
+Request: whitelisted fields; stock ignored/rejected
+Success: 200 product
+Errors: 400 validation; 404 not found; 409 duplicate SKU; inactive category rejected
+
+### DELETE /api/products/:id
+Access: Manager+
+Description: deactivate product (no hard delete).
+Success: 200 deactivated product
+Errors: 404 not found
+
+### POST /api/products/:id/image
+Access: Manager+
+Description: upload image.
+Request: multipart file, max 2 MB, JPEG/PNG/WebP verified by actual bytes.
+Success: 200 product with `imageUrl`, `imageFileId`
+Errors: 400 invalid file/size; 404 not found
+
+## Inventory
+Access: Manager+ for all routes.
+
+### GET /api/inventory
+Description: stock list with counts/status.
+Success: 200 inventory products
+
+### GET /api/inventory/:productId/movements
+Description: per-product stock movement history.
+Success: 200 movements
+
+### POST /api/inventory/:productId/movements
+Description: stock in or out with reason; stock and movement in one transaction. Stock never negative.
+Request: `{ "type": "in" | "out", "quantity": 5, "reason": "text" }`
+Success: 201 updated stock + movement
+Errors: 400 invalid quantity/reason; 404 product; 409 insufficient stock
+
+OPEN: confirm movement action field names (`in/out` vs `manual_in/manual_out`) and exact response shape.
+
+## Customers
+
+### GET /api/customers
+Access: Any active user
+Description: search/list active customers.
+Success: 200 customers
+
+### POST /api/customers
+Access: Any active user
+Request: `{ "fullName", "phone", "email"?, "address"? }`
+Success: 201 customer
+Errors: 400 validation; 409 duplicate phone
+
+### GET /api/customers/:id
+Access: Any active user
+Success: 200 customer details
+Errors: 404 not found
+
+### GET /api/customers/:id/bills
+Access: Any active user
+Description: purchase history for customer; excludes cancelled. Cashier sees own bills only. Cost prices hidden from cashier.
+Success: 200 completed bills scoped by role
+
+## Bills
+
+### GET /api/bills
+Access: Any active user; cashier own only
+Description: paginated completed bill history; excludes cancelled. Cost prices hidden from cashiers.
+Success: 200 paginated bills
+OPEN: exact pagination query/response fields.
+
+### POST /api/bills
+Access: Any active user
+Description: create bill. Step 1 lookup by clientRequestId, then one transaction for validation, totals, stock, points, bill, movements. Same cashier completed returns saved bill; cancelled or different cashier 409. Duplicate/transient retries lookup.
+Request:
+```json
+{
+  "clientRequestId": "uuid",
+  "items": [{ "productId": "<id>", "quantity": 2 }],
+  "customerId": "<id or omitted>",
+  "pointsRedeemed": 0,
+  "paymentMethod": "cash",
+  "cashPaid": 50000
+}
+```
+Success: 201/200 saved bill with calculated totals, cashDue, change, points and store snapshot; cashier response omits cost prices.
+Errors: 400 validation/missing/inactive product/insufficient stock/points; 409 clientRequestId conflict or cancelled bill; transaction failure rolled back.
+
+### GET /api/bills/:id
+Access: Own bill; cashier own only; manager/admin all
+Success: 200 bill snapshot; cashier omits cost prices
+Errors: 404 not found, cancelled bill, or not allowed
+
+### POST /api/bills/:id/lock
+Access: Own bill
+Description: set lockedAt once on own completed bill. Repeats no-op; cancelled bill no-op; non-own rejected.
+Request: none
+Success: 200 bill/lock result
+Errors: 404/403 not own; 409 invalid state
+
+### POST /api/bills/:id/cancel
+Access: Own bill
+Description: cancel own latest bill (highest billNumber of any status), completed and unlocked; one transaction restores stock (even inactive products), logs cancel movements, reverses points (reject if balance goes below 0), marks cancelled. Refund is cashDue. Already cancelled returns success unchanged.
+Request: none
+Success: 200 cancelled bill / success result
+Errors: 404/403 not own; 409 not latest, locked, or race lost
+
+## Dashboard
+
+### GET /api/dashboard
+Access: Any active user, role-scoped
+Description: Cashier sees own data; Manager/Admin see all. Returns today/month sales + bill counts, low stock (Manager/Admin), recent bills, paginated history.
+Success: 200 dashboard object
+OPEN: exact response field names and pagination params.
+
+## Reports
+Access: Manager+.
+
+### GET /api/reports/daily?date=YYYY-MM-DD
+Description: Nepal day report on completed bills; excludes cancelled.
+Success: 200 `{ date, sales, billCount, itemsSold, profit, bills }`
+OPEN: exact field names.
+
+### GET /api/reports/monthly?year=&month=
+Description: Nepal month summary, per-day totals, top products; completed bills only.
+Success: 200 summary + daily totals + top products
+OPEN: exact field names.
+
+## Settings
+
+### GET /api/settings
+Access: Any active user
+Description: returns store settings document (creates default if absent).
+Success: 200 `{ storeName, address, phone, footer }`
+
+### PUT /api/settings
+Access: Admin
+Description: update whitelisted store fields.
+Request: `{ "storeName", "address", "phone", "footer" }`
+Success: 200 updated settings
+Errors: 400 validation
