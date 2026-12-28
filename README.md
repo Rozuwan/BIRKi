@@ -2,17 +2,22 @@
 
 Single-shop point of sale for a college project.
 
-## Features
-- Products and stock in/out
-- Billing with bill PDF
-- Sales history, dashboard, reports
-- Customers and points
-- Cancel bill with full rollback
-- Users, roles and store settings
+> **Status: In progress.** Planning and docs are done; the app is still being built. Not ready to run or use yet.
+
+## Planned features
+- [ ] Products and stock in/out
+- [ ] Billing with bill PDF
+- [ ] Sales history, dashboard, reports
+- [ ] Customers and points
+- [ ] Cancel bill with full rollback
+- [ ] Users, roles and store settings
 
 ## Stack
 - Client: React + Vite + SCSS + React Router + React-PDF, native `fetch`, hooks + context
 - Server: Node + Express + MongoDB + Mongoose, JWT, bcryptjs, ImageKit, multer, helmet, express-rate-limit, cors, dotenv
 - Database: MongoDB Atlas or local single-node replica set (transactions need it)
 
-
+## Docs
+- Product spec: [`docs/PRODUCT.md`](docs/PRODUCT.md)
+- Design and architecture: [`docs/`](docs/)
+- Build plans: [`plans/active/`](plans/active/)
