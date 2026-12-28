@@ -1,0 +1,18 @@
+# BIRKi POS
+
+Single-shop point of sale for a college project.
+
+## Features
+- Products and stock in/out
+- Billing with bill PDF
+- Sales history, dashboard, reports
+- Customers and points
+- Cancel bill with full rollback
+- Users, roles and store settings
+
+## Stack
+- Client: React + Vite + SCSS + React Router + React-PDF, native `fetch`, hooks + context
+- Server: Node + Express + MongoDB + Mongoose, JWT, bcryptjs, ImageKit, multer, helmet, express-rate-limit, cors, dotenv
+- Database: MongoDB Atlas or local single-node replica set (transactions need it)
+
+
