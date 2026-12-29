@@ -34,4 +34,10 @@ app/server/: Node + Express + MongoDB (Mongoose).
 - When a plan is done: tick its tasks and Done when, then move it to `plans/completed/`.
 
 ## Commands
-Not added yet. Plan `01-setup.md` adds verified run/test commands here and in `README.md`.
+Server (run from `app/server/`):
+- Setup: copy `.env.example` to `.env` and set `MONGODB_URI`
+- Install: `npm install`
+- Dev: `npm run dev`
+- Start: `npm start`
+
+Client commands not added yet; frontend setup is deferred.
