@@ -2,14 +2,14 @@
 
 Decisions from `FEATURES.md`. Do not change without updating this file.
 
-## Decision: React + Vite + SCSS client with hooks and context
+## Decision: React + Vite + TypeScript + SCSS client with hooks and context
 Status: Accepted
 
 ### Reason
 Final system spec fixes the client stack.
 
 ### Consequences
-- Use React, Vite, SCSS, React Router, React-PDF, native `fetch`.
+- Use React, Vite, TypeScript, SCSS, React Router, React-PDF, native `fetch`.
 - Use hooks + context for state.
 - Do not add axios, Chart.js, Redux, react-query or Nodemailer.
 

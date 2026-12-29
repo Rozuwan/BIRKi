@@ -106,6 +106,7 @@ Duplicate phone returns 409. Points balance changes only through billing and can
 | type | String | `opening`, `sale`, `cancel`, `manual_in`, `manual_out` |
 | quantityDelta | Integer | Signed change |
 | reason | String | Required for manual in/out; reason for other types |
+| clientRequestId | String | Required for `manual_in`/`manual_out`; unique |
 | bill | ObjectId | Ref Bill, set for sale/cancel |
 | user | ObjectId | Ref User |
 | stockAfter | Integer | Resulting stock, >= 0 |
@@ -154,6 +155,7 @@ Unique indexes required before server listens (`Model.init()` for every model):
 - Customer.phone
 - Bill.billNumber
 - Bill.clientRequestId
+- StockMovement.clientRequestId (partial unique, manual movements only)
 - Settings.key
 
 Additional query indexes: bills by cashier + billNumber and createdAt/status for history and reports. Startup fails if index build fails.
@@ -162,5 +164,6 @@ Additional query indexes: bills by cashier + billNumber and createdAt/status for
 - All multi-step writes use MongoDB transactions.
 - Stock decrement uses conditional update `stock >= quantity`; stock never negative.
 - Duplicate product IDs in a bill are merged before validation.
+- Manual stock movements are idempotent by `clientRequestId`; a repeated request applies the stock change once.
 - Cancel restores stock even for inactive products; points reversal rejects if balance would go below 0.
 - Cancelled bills excluded from lists, history, dashboard, reports and direct fetch returns 404.

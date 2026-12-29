@@ -3,32 +3,35 @@
 Implementation mechanisms: `MECHANISMS.md`.
 
 ## 1. Stack
-- **Client:** React, Vite, SCSS, React Router, React-PDF, native `fetch`, hooks + context
-- **Server:** Node, Express, MongoDB, Mongoose, JWT, bcryptjs, ImageKit SDK, multer, helmet, express-rate-limit, cors, dotenv
+- **Client:** React, TypeScript, Vite, SCSS, React Router, React-PDF, native `fetch`, hooks + context
+- **Server:** Node, JavaScript, Express, MongoDB, Mongoose, JWT, bcryptjs, ImageKit SDK, multer, helmet, express-rate-limit, cors, dotenv
 - **Not used:** axios, Chart.js, Redux, react-query, Nodemailer
 - **Database:** Atlas or a local single-node replica set (transactions need it)
 
 ```
 project/
-  client/src/
-    main.jsx, App.jsx
-    styles/           _vars, _layout, pages/*
-    lib/              http.js, money.js, time.js
-    context/          AuthContext.jsx
-    components/       Layout, ProtectedRoute, Modal, BillPdf
-    pages/            Login, Dashboard, Billing, Products, Customers,
-                      Inventory, Reports, Users, Settings
-  client/vite.config.js   /api proxy -> :5000
-  server/src/
-    app.js, server.js
-    config/           env.js, db.js
-    models/           User, Category, Product, Customer, Bill,
-                      StockMovement, Settings, Counter
-    middleware/       auth.js, error.js
-    services/         billing, cancel, stock, report
-    controllers/, routes/
-    utils/            money.js, time.js, phone.js
-    seed.js, reset-admin.js
+  app/
+    client/src/         TypeScript (.ts/.tsx)
+      main.tsx, App.tsx
+      styles/           _vars, _layout, pages/*
+      lib/              http.ts, money.ts, time.ts
+      context/          AuthContext.tsx
+      components/       Layout, ProtectedRoute, Modal, BillPdf
+      pages/            Login, Dashboard, Billing, Products, Customers,
+                        Inventory, Reports, Users, Settings
+    client/vite.config.ts   /api proxy -> :5000
+    server/
+      server.js       startup; listens on PORT from env
+      src/
+        app.js
+        config/         env.js, db.js
+        models/         User, Category, Product, Customer, Bill,
+                        StockMovement, Settings, Counter
+        middleware/     auth.js, error.js
+        services/       billing, cancel, stock, report
+        controllers/, routes/
+        utils/          money.js, time.js, phone.js
+        seed.js, reset-admin.js
   FEATURES.md
   MECHANISMS.md
 ```
@@ -53,7 +56,7 @@ Money is integer paisa. All main models have timestamps.
 - **Product:** name, sku (unique, uppercase), category, costPrice, sellingPrice, stock, lowStockThreshold (10), imageUrl, imageFileId, isActive
 - **Customer:** fullName, phone (unique, normalized), email, address, pointsBalance
 - **Bill:** billNumber (unique), clientRequestId (required, unique), customer?, cashier, items[] (product, name, sku, costPrice, sellingPrice, quantity, lineTotal), total, paymentMethod `cash`, cashPaid, change, cashDue, pointsRedeemed, pointsValue, pointsEarned, status (`completed|cancelled`), lockedAt, cancelledAt, cancelledBy, storeSnapshot
-- **StockMovement:** product, type (`opening|sale|cancel|manual_in|manual_out`), quantityDelta, reason, bill?, user, stockAfter, createdAt
+- **StockMovement:** product, type (`opening|sale|cancel|manual_in|manual_out`), quantityDelta, reason, clientRequestId (required for manual_in/manual_out, unique), bill?, user, stockAfter, createdAt
 - **Settings:** key `store` (unique), storeName, address, phone, footer
 - **Counter:** `_id: 'bill'`, numeric seq (billNumber is formatted as `BILL-000001`)
 
@@ -74,7 +77,7 @@ Only the seed can create an admin.
 ## 5. Billing
 **Request ID:** created once per cart and replaced only on New Sale. The button is disabled while a request is in flight.
 
-- All unique indexes must be ready before the server listens (`Model.init()` for every model: user email, category name, product SKU, customer phone, bill number, clientRequestId). Startup fails if an index build fails.
+- All unique indexes must be ready before the server listens (`Model.init()` for every model: user email, category name, product SKU, customer phone, bill number, bill clientRequestId, manual stock movement clientRequestId). Startup fails if an index build fails.
 - Concurrent same-key requests: on duplicate key `11000` or a transient transaction error, retry the step 1 lookup a few times with a short delay before returning an error.
 - Same key on a cancelled bill: 409.
 - After a validation error with no bill saved, reusing the ID is safe.
@@ -121,7 +124,9 @@ If a returned bill differs from the cart, show the saved bill.
 
 ## 8. Inventory
 - Products page handles catalog only. Optional opening stock on create is logged. Edit cannot change stock.
-- Stock In/Out needs a quantity and a reason, and stock never goes negative.
+- Stock In/Out needs `type` `in` or `out` (stored as `manual_in`/`manual_out`), quantity, reason and `clientRequestId`; stock never goes negative.
+- New manual movement returns 201; replaying the same `clientRequestId` with same user, product, type, quantity and reason returns the saved result with 200. Mismatch or different user returns 409.
+- The client keeps the same `clientRequestId` on retry and replaces it only after success or form reset.
 - Product with opening stock, and each stock change with its movement, are one transaction. Stock Out updates only where `stock >= qty`.
 - An active product cannot be created in or moved to an inactive category.
 - Status: 0 is out, at or below threshold is low, else in stock.
@@ -171,7 +176,7 @@ If a returned bill differs from the cart, show the saved bill.
 - Whitelist request fields, rate-limit login, helmet, restricted CORS, bcrypt cost 12
 - JWT expires in 12 hours
 - Never send cost prices to cashiers, including product routes, including in bills and customer history
-- **Tests (`node:test`, supertest):** points math, Nepal boundaries, stock concurrency, duplicate, truly concurrent same-key and retried requests, lock on a cancelled bill, cancel with an inactive product, upload limits, cancel rollback, double cancel and lock, cancel after lock, cancel after a newer bill, chain-cancel after a cancelled latest bill, negative points reversal, failed-transaction rollback, password reset ending sessions, admin protection, negative and empty input, inactive products, lock/cancel race, role and cost hiding
+- **Tests (`node:test`, supertest):** points math, Nepal boundaries, stock concurrency, duplicate, manual stock replay/concurrent/conflict, truly concurrent same-key and retried requests, lock on a cancelled bill, cancel with an inactive product, upload limits, cancel rollback, double cancel and lock, cancel after lock, cancel after a newer bill, chain-cancel after a cancelled latest bill, negative points reversal, failed-transaction rollback, password reset ending sessions, admin protection, negative and empty input, inactive products, lock/cancel race, role and cost hiding
 
 ## 13. Build order
 1. Setup, database, seed (admin and default settings)

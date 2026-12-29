@@ -133,12 +133,10 @@ Description: per-product stock movement history.
 Success: 200 movements
 
 ### POST /api/inventory/:productId/movements
-Description: stock in or out with reason; stock and movement in one transaction. Stock never negative.
-Request: `{ "type": "in" | "out", "quantity": 5, "reason": "text" }`
-Success: 201 updated stock + movement
-Errors: 400 invalid quantity/reason; 404 product; 409 insufficient stock
-
-OPEN: confirm movement action field names (`in/out` vs `manual_in/manual_out`) and exact response shape.
+Description: stock in or out with reason; stock update and movement in one transaction. Stock never negative. Request `type` is `in` or `out`, stored as `manual_in` or `manual_out`. Idempotent by `clientRequestId`: same user + product + type + quantity + reason returns the saved result with 200; new movement returns 201; mismatch or different user returns 409.
+Request: `{ "type": "in" | "out", "quantity": 5, "reason": "text", "clientRequestId": "uuid" }`
+Success: 201 new movement with updated stock + movement; 200 replayed request returns saved result
+Errors: 400 invalid quantity/reason or missing clientRequestId; 404 product; 409 insufficient stock or clientRequestId conflict
 
 ## Customers
 

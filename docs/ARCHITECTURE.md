@@ -8,42 +8,45 @@ Single-page React client talks to an Express REST API. Express stores data in Mo
 ## Folder structure
 ```
 project/
-  client/src/
-    main.jsx, App.jsx
-    styles/           _vars, _layout, pages/*
-    lib/              http.js, money.js, time.js
-    context/          AuthContext.jsx
-    components/       Layout, ProtectedRoute, Modal, BillPdf
-    pages/            Login, Dashboard, Billing, Products, Customers,
-                      Inventory, Reports, Users, Settings
-  client/vite.config.js   /api proxy -> :5000
-  server/src/
-    app.js, server.js
-    config/           env.js, db.js
-    models/           User, Category, Product, Customer, Bill,
-                      StockMovement, Settings, Counter
-    middleware/       auth.js, error.js
-    services/         billing, cancel, stock, report
-    controllers/, routes/
-    utils/            money.js, time.js, phone.js
-    seed.js, reset-admin.js
+  app/
+    client/src/         TypeScript (.ts/.tsx)
+      main.tsx, App.tsx
+      styles/           _vars, _layout, pages/*
+      lib/              http.ts, money.ts, time.ts
+      context/          AuthContext.tsx
+      components/       Layout, ProtectedRoute, Modal, BillPdf
+      pages/            Login, Dashboard, Billing, Products, Customers,
+                        Inventory, Reports, Users, Settings
+    client/vite.config.ts   /api proxy -> :5000
+    server/
+      server.js       startup; listens on PORT from env
+      src/
+        app.js
+        config/         env.js, db.js
+        models/         User, Category, Product, Customer, Bill,
+                        StockMovement, Settings, Counter
+        middleware/     auth.js, error.js
+        services/       billing, cancel, stock, report
+        controllers/, routes/
+        utils/          money.js, time.js, phone.js
+        seed.js, reset-admin.js
   docs/, plans/, AGENTS.md
 ```
 
 ## Client
-- React + Vite + SCSS.
+- React + Vite + TypeScript + SCSS.
 - Routing: React Router.
 - State: hooks + context; no Redux, react-query, axios or Chart.js.
-- HTTP: native `fetch` through `lib/http.js`; attaches JWT and handles 401 by clearing session and redirecting to login.
+- HTTP: native `fetch` through `lib/http.ts`; attaches JWT and handles 401 by clearing session and redirecting to login.
 - `AuthContext`: login/logout, `/auth/me` validation on load.
 - `ProtectedRoute` blocks unauthenticated and wrong-role screens. `Layout` filters sidebar by role.
-- `lib/money.js`: integer paisa math and display formatting.
-- `lib/time.js`: display times in `Asia/Kathmandu`.
+- `lib/money.ts`: integer paisa math and display formatting.
+- `lib/time.ts`: display times in `Asia/Kathmandu`.
 - `BillPdf`: client-side bill PDF using React-PDF.
 - Billing persists cart and `clientRequestId` in `localStorage` per cashier; clears on New Sale.
 
 ## Server
-- Express app in `app.js`; startup in `server.js`.
+- Express app in `src/app.js`; startup in `app/server/server.js`, listening on `PORT` from env.
 - Middleware: helmet, restricted CORS to `CLIENT_ORIGIN`, `express.json()`, login rate limit, auth, central error handler.
 - Routes -> controllers -> services -> models.
 - Services own multi-step business logic: `billing`, `cancel`, `stock`, `report`.
@@ -56,7 +59,7 @@ project/
 - Models and constraints: see `DATABASE.md`.
 - Every multi-step write runs in one transaction: opening stock + product, stock in/out + movement, bill + stock decrement + movements + points, cancel + stock restore + movements + points reversal.
 - Conditional stock updates guard against negative stock.
-- Bill create is idempotent by unique `clientRequestId`; concurrent duplicate/transient transaction errors retry the lookup.
+- Bill create and manual stock movements are idempotent by unique `clientRequestId`; concurrent duplicate/transient errors retry the lookup. New manual movement returns 201; replay returns 200.
 
 ## Communication
 - Client calls `/api/*`; Vite dev server proxies `/api` to port 5000.

@@ -8,14 +8,14 @@ Implementation companion to `FEATURES.md`. Every feature in `FEATURES.md` maps t
 
 | Area | Mechanism |
 |---|---|
-| Client | React + Vite, SCSS, React Router, React-PDF, native `fetch`, hooks + context |
-| Server | Node + Express, Mongoose, JWT, bcryptjs, ImageKit SDK, multer, helmet, express-rate-limit, cors, dotenv |
+| Client | React + Vite + TypeScript, SCSS, React Router, React-PDF, native `fetch`, hooks + context |
+| Server | Node + JavaScript + Express, Mongoose, JWT, bcryptjs, ImageKit SDK, multer, helmet, express-rate-limit, cors, dotenv |
 | Database | MongoDB Atlas or local single-node replica set; every multi-step write uses a session transaction |
 | Not used | axios, Chart.js, Redux, react-query, Nodemailer |
-| Module layout | Follow `FEATURES.md` section 1: `client/src/{lib,context,components,pages,styles}` and `server/src/{config,models,middleware,services,controllers,routes,utils}` |
+| Module layout | Follow `FEATURES.md` section 1: `app/client/src/{lib,context,components,pages,styles}` and `app/server/src/{config,models,middleware,services,controllers,routes,utils}` |
 | Vite proxy | `/api` -> `http://localhost:5000` |
-| Money | Integer paisa everywhere in DB, API and math; format to `Rs.` only at render time via `lib/money.js` |
-| Time | UTC in DB; display and report boundaries use `Asia/Kathmandu` (UTC+05:45) via `lib/time.js` / `server/src/utils/time.js` |
+| Money | Integer paisa everywhere in DB, API and math; format to `Rs.` only at render time via `lib/money.ts` |
+| Time | UTC in DB; display and report boundaries use `Asia/Kathmandu` (UTC+05:45) via `lib/time.ts` / `app/server/src/utils/time.js` |
 
 ### Startup mechanism
 1. Validate required env first and exit if missing: `PORT`, `MONGODB_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, ImageKit keys.
@@ -95,7 +95,7 @@ Derived money fields:
 - `change = cashPaid - cashDue`
 
 ### StockMovement
-`product` (ref Product), `type` enum `opening|sale|cancel|manual_in|manual_out`, `quantityDelta` (signed integer), `reason`, `bill?` (ref Bill), `user` (ref User), `stockAfter`, `createdAt` via timestamps.
+`product` (ref Product), `type` enum `opening|sale|cancel|manual_in|manual_out`, `quantityDelta` (signed integer), `reason`, `clientRequestId` (required for `manual_in`/`manual_out`), `bill?` (ref Bill), `user` (ref User), `stockAfter`, `createdAt` via timestamps.
 
 ### Settings
 Single document with key `store` (unique). Fields `storeName`, `address`, `phone`, `footer`. GET creates/returns it; PUT updates only whitelisted fields.
@@ -104,7 +104,7 @@ Single document with key `store` (unique). Fields `storeName`, `address`, `phone
 `_id: 'bill'`, `seq` number. Bill numbers are `BILL-${String(seq).padStart(6, '0')}`.
 
 ### Index readiness
-Unique indexes: User.email, Category.name, Product.sku, Customer.phone, Bill.billNumber, Bill.clientRequestId, Settings.key.
+Unique indexes: User.email, Category.name, Product.sku, Customer.phone, Bill.billNumber, Bill.clientRequestId, StockMovement.clientRequestId (partial, manual movements only), Settings.key.
 Additional query indexes for Bills/reports as needed (`cashier + billNumber`, `createdAt`, `status`).
 All built with `Model.init()` before listening.
 
@@ -138,11 +138,14 @@ All built with `Model.init()` before listening.
 
 - Products page is catalog only; Inventory page handles stock in/out and movement history.
 - `GET /inventory` and `GET/POST /inventory/:productId/movements` are Manager+.
-- Stock In/Out requires integer quantity `> 0` and non-empty reason.
-- Stock changes are one transaction with their StockMovement:
+- Stock In/Out requires `type` `in` or `out` (stored as `manual_in` or `manual_out`), integer quantity `> 0`, non-empty reason and `clientRequestId`.
+- Manual movement is idempotent: look up `clientRequestId` outside the transaction. Same user + product + type + quantity + reason returns the saved result with 200; new movement returns 201; mismatch or different user returns 409.
+- New manual movement updates stock and writes its StockMovement in one transaction:
   - Manual out: conditional update `{_id, stock: {$gte: qty}}`, `$inc stock: -qty`. If no match, abort and return insufficient stock; never negative.
   - Manual in: `$inc stock: +qty`.
   - Create movement using resulting `stockAfter`; abort on any failure.
+- Concurrent same `clientRequestId`: the unique partial index lets only one commit; the loser retries the lookup and returns the saved result or 409.
+- Client creates `clientRequestId` per stock In/Out form, keeps the same ID on retry, and replaces it only after success or form reset.
 - Opening stock uses the same transaction pattern with type `opening`.
 - Show counts, status filters and per-product movement history.
 - `Settings` threshold is not used to silently override per-product threshold; product `lowStockThreshold` controls status.
@@ -254,7 +257,7 @@ Cancelled bills are excluded from lists, history, dashboard, reports and PDF. Di
 
 ### Time mechanism
 - Store all timestamps in UTC.
-- `server/src/utils/time.js` converts `YYYY-MM-DD` or `year/month` in UTC+05:45 into UTC start/end instants for Mongo queries.
+- `app/server/src/utils/time.js` converts `YYYY-MM-DD` or `year/month` in UTC+05:45 into UTC start/end instants for Mongo queries.
 - Validate query params format; default daily to today in Nepal, monthly to current year/month or as specified.
 
 ### Definitions
@@ -305,7 +308,7 @@ Base `/api`. Role checks are server-side.
 - Image upload checks size and real bytes.
 - Cost prices hidden from cashiers everywhere.
 - Errors do not leak stack traces or secrets.
-- Client `http.js` attaches JWT, handles 401 by clearing session and redirecting to login; AuthContext validates via `/auth/me` on load.
+- Client `http.ts` attaches JWT, handles 401 by clearing session and redirecting to login; AuthContext validates via `/auth/me` on load.
 - Receipt/PDF rendering uses safe data handling; no unsanitized HTML injection through product/customer/store names.
 
 ---
@@ -313,14 +316,14 @@ Base `/api`. Role checks are server-side.
 ## 12. Frontend mechanisms
 
 - `AuthContext`: login/logout, `/auth/me` verification, token storage, safe user state; no role trust without server enforcement.
-- `lib/http.js`: native `fetch` wrapper, JSON parsing, auth header, 401 handling.
-- `lib/money.js`: paisa <-> `Rs.` display; integer math only.
-- `lib/time.js`: Kathmandu display formatting.
+- `lib/http.ts`: native `fetch` wrapper, JSON parsing, auth header, 401 handling.
+- `lib/money.ts`: paisa <-> `Rs.` display; integer math only.
+- `lib/time.ts`: Kathmandu display formatting.
 - `ProtectedRoute`: blocks unauthenticated and wrong-role screens; `Layout` sidebar filters by role.
 - `Billing`: product search/filter, cart capped at stock, customer find/add, points redeem capped by server rules, cash paid/change, receipt, PDF, Cancel and New Sale. Request ID lifecycle and per-cashier localStorage cart as section 7. New Sale / navigation waits for lock; Cancel/New Sale disabled while in flight; failure shows Retry.
 - `Customers`: search, add, details, purchase history, PDF for own bills only for cashiers.
 - `Products`: table/search/add/edit/image/category manager; no stock edit on catalog edit.
-- `Inventory`: counts, status filters, In/Out with reason, per-product history.
+- `Inventory`: counts, status filters, In/Out with reason, `clientRequestId` kept on retry and replaced only after success or form reset, per-product history.
 - `Reports`: daily/monthly reports, no Chart.js dependency.
 - `Dashboard`: role-scoped cards, low stock for Manager/Admin, recent bills, paginated history.
 - `Users`: list/create/active toggle/reset password; no controls on admin row.
@@ -350,6 +353,7 @@ Base `/api`. Role checks are server-side.
 - Points math and validation: unit tests on billing service; boundary totals (9999/10000 paisa), rounding, max redeem, no customer.
 - Nepal day/month boundaries: time util tests around UTC+05:45 midnight/month edge.
 - Stock concurrency and negative input: parallel stock decrements; conditional update ensures no negative stock.
+- Manual stock idempotency: same clientRequestId retry returns saved result 200 with stock changed once; new movement returns 201; concurrent duplicate applies once; mismatch or different user 409.
 - Duplicate/idempotency: duplicate customer phone 409; same clientRequestId retry returns same bill; different cashier 409; cancelled key 409; truly concurrent same-key requests produce one bill.
 - Transactional rollback: inject failure mid-checkout and mid-cancel; verify stock, points, bill, movements unchanged.
 - Lock/cancel: lock on cancelled no-op, cancel after lock 409, double cancel success once, cancel after newer bill 409, chain-cancel blocked, lock/cancel race, inactive product restore, negative points reversal rejected.
