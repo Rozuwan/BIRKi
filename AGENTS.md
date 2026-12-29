@@ -1,8 +1,8 @@
 # BIRKi POS
 
 Single-shop POS, college project.
-client/: React + Vite + SCSS + React Router + React-PDF + native fetch, hooks + context.
-server/: Node + Express + MongoDB (Mongoose).
+app/client/: React + Vite + SCSS + React Router + React-PDF + native fetch, hooks + context.
+app/server/: Node + Express + MongoDB (Mongoose).
 
 ## Money and data rules
 - Store money as integer paisa, show as Rs. Never use floats.
