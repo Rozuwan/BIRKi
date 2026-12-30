@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "BIRKi POS",
+  "type": "collection",
+  "ignore": ["node_modules", ".git"]
+}

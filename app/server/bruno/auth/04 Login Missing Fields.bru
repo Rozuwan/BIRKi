@@ -1,0 +1,26 @@
+meta {
+  name: 04 Login Missing Fields
+  type: http
+  seq: 4
+}
+
+post {
+  url: http://localhost:5000/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    
+  }
+}
+
+script:post-response {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("error message", function () {
+    expect(res.body.message).to.equal("Email and password are required");
+  });
+}

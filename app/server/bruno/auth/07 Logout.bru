@@ -1,0 +1,24 @@
+meta {
+  name: 07 Logout
+  type: http
+  seq: 7
+}
+
+post {
+  url: http://localhost:5000/api/auth/logout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMzRiY2QzMGFlNDE0ZTc2NDZhMDU5YSIsInRva2VuVmVyc2lvbiI6MCwiaWF0IjoxNzk4NjE5MTQ4LCJleHAiOjE3OTg2NjIzNDh9.WOmzZRiyi9S4tYKNXfxKCzVmMhEW2Hn9eUXTN_bjdN4
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("logout message", function () {
+    expect(res.body.message).to.equal("Logged out");
+  });
+}
