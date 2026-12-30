@@ -21,7 +21,10 @@ Single-shop point of sale for a college project.
 Server only for now (from `app/server/`):
 1. `npm install`
 2. Copy `.env.example` to `.env` and set `MONGODB_URI`
-3. `npm run dev` or `npm start` — listens on `PORT` from `.env` (example uses `5000`)
+3. `npm run seed` — prompts for admin name, email and password once; creates admin and default store settings
+4. `npm run dev` or `npm start` — listens on `PORT` from `.env` (example uses `5000`)
+
+Forgot admin password: `npm run reset-admin` (prompts hidden for a new password and ends existing sessions).
 
 ## Docs
 - Product spec: [`docs/PRODUCT.md`](docs/PRODUCT.md)

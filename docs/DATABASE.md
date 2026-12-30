@@ -83,7 +83,7 @@ Duplicate phone returns 409. Points balance changes only through billing and can
 | lockedAt | Date | Null until locked |
 | cancelledAt | Date | Null unless cancelled |
 | cancelledBy | ObjectId | Ref User, set on cancel |
-| storeSnapshot | Object | Store name, address, phone, footer at sale time |
+| storeSnapshot | Object | `{ storeName, address, phone, email, receiptSettings: { footerMessage } }` at sale time |
 | createdAt / updatedAt | Date | Timestamps |
 
 ### Bill item snapshot
@@ -120,13 +120,14 @@ Single document with unique `key: 'store'`.
 |---|---|---|
 | _id | ObjectId | Primary key |
 | key | String | `store`, unique |
-| storeName | String | Store name |
-| address | String | Store address |
-| phone | String | Store phone |
-| footer | String | Bill footer |
+| storeName | String | Store name, default `""`, trim |
+| address | String | Store address, default `""`, trim |
+| phone | String | Store phone, default `""`, trim |
+| email | String | Store email, default `""`, trim |
+| receiptSettings.footerMessage | String | Receipt footer message, default `""`, trim |
 | createdAt / updatedAt | Date | Timestamps |
 
-Bills store `storeSnapshot` so old bills keep details shown at sale time.
+Seed creates the `store` document with empty fields if absent; re-running seed keeps existing settings. Bills store `storeSnapshot` so old bills keep details shown at sale time.
 
 ## Counter
 

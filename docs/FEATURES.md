@@ -31,7 +31,7 @@ project/
         services/       billing, cancel, stock, report
         controllers/, routes/
         utils/          money.js, time.js, phone.js
-        seed.js, reset-admin.js
+        scripts/        seed.js, reset-admin.js
   FEATURES.md
   MECHANISMS.md
 ```
@@ -57,7 +57,7 @@ Money is integer paisa. All main models have timestamps.
 - **Customer:** fullName, phone (unique, normalized), email, address, pointsBalance
 - **Bill:** billNumber (unique), clientRequestId (required, unique), customer?, cashier, items[] (product, name, sku, costPrice, sellingPrice, quantity, lineTotal), total, paymentMethod `cash`, cashPaid, change, cashDue, pointsRedeemed, pointsValue, pointsEarned, status (`completed|cancelled`), lockedAt, cancelledAt, cancelledBy, storeSnapshot
 - **StockMovement:** product, type (`opening|sale|cancel|manual_in|manual_out`), quantityDelta, reason, clientRequestId (required for manual_in/manual_out, unique), bill?, user, stockAfter, createdAt
-- **Settings:** key `store` (unique), storeName, address, phone, footer
+- **Settings:** key `store` (unique), storeName, address, phone, email, receiptSettings.footerMessage
 - **Counter:** `_id: 'bill'`, numeric seq (billNumber is formatted as `BILL-000001`)
 
 Only the seed can create an admin.
@@ -121,7 +121,7 @@ If a returned bill differs from the cart, show the saved bill.
 - A reset increases tokenVersion, which ends that user's sessions.
 - Logout increases tokenVersion, ending all existing sessions for that user across devices.
 - The admin account cannot be deactivated, demoted, deleted or reset through the API. `POST /users` accepts only `manager` or `cashier`.
-- Admin recovery: run `reset-admin.js` on the server. It reads the password from a hidden prompt, hashes the new password and increases tokenVersion.
+- Admin recovery: run `scripts/reset-admin.js` on the server. It reads the password from a hidden prompt, hashes the new password and increases tokenVersion.
 
 ## 8. Inventory
 - Products page handles catalog only. Optional opening stock on create is logged. Edit cannot change stock.
@@ -148,7 +148,7 @@ If a returned bill differs from the cart, show the saved bill.
 - **Customers:** search, add, details and purchase history. No edit/delete. A cashier opens PDFs for own bills only.
 - **Products:** table, search, add/edit with image, category manager.
 - **Users:** list, create, active toggle, reset password. No controls on the admin row.
-- **Settings:** store name, address, phone, bill footer.
+- **Settings:** store name, address, phone, email, receipt footer message, live frontend receipt preview (sample data, not stored; PDF generation stays separate).
 
 ## 11. API (base `/api`)
 

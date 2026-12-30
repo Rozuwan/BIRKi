@@ -40,7 +40,7 @@ Implementation companion to `FEATURES.md`. Every feature in `FEATURES.md` maps t
 4. Sign JWT with user id and `tokenVersion`, expiry 12 hours.
 5. Return token + safe user (`id,name,email,role`), never `passwordHash`.
 
-No signup, registration or OTP route exists. Only `seed.js` creates the admin.
+No signup, registration or OTP route exists. Only `scripts/seed.js` creates the admin.
 
 ### Auth middleware
 For every protected request:
@@ -54,7 +54,7 @@ Password reset increments `tokenVersion`, immediately invalidating that user's e
 ### Admin protection and recovery
 - API rejects deactivating, demoting, deleting or resetting the admin account.
 - `POST /users` accepts only `manager` or `cashier`.
-- `reset-admin.js` runs on server, prompts hidden for password, hashes it (bcrypt cost 12), increments admin `tokenVersion`, saves, exits.
+- `scripts/reset-admin.js` runs on server, prompts hidden for password, hashes it (bcrypt cost 12), increments admin `tokenVersion`, saves, exits.
 
 ### Cost-price hiding
 - `costPrice` is removed from every response sent to a cashier: product list/detail, inventory responses, bill responses, customer history, receipts/PDF data.
@@ -86,7 +86,7 @@ Derived status helper:
 `fullName`, `phone` (unique, normalized), `email`, `address`, `pointsBalance` (default 0).
 
 ### Bill
-`billNumber` (unique), `clientRequestId` (required, unique), `customer?` (ref Customer), `cashier` (ref User), `items[]` with snapshot fields `product, name, sku, costPrice, sellingPrice, quantity, lineTotal`, `total`, `paymentMethod` (`cash`), `cashPaid`, `change`, `cashDue`, `pointsRedeemed`, `pointsValue`, `pointsEarned`, `status` (`completed|cancelled`, default `completed`), `lockedAt`, `cancelledAt`, `cancelledBy`, `storeSnapshot` (`storeName,address,phone,footer` at sale time).
+`billNumber` (unique), `clientRequestId` (required, unique), `customer?` (ref Customer), `cashier` (ref User), `items[]` with snapshot fields `product, name, sku, costPrice, sellingPrice, quantity, lineTotal`, `total`, `paymentMethod` (`cash`), `cashPaid`, `change`, `cashDue`, `pointsRedeemed`, `pointsValue`, `pointsEarned`, `status` (`completed|cancelled`, default `completed`), `lockedAt`, `cancelledAt`, `cancelledBy`, `storeSnapshot` (`storeName,address,phone,email,receiptSettings.footerMessage` at sale time).
 
 Derived money fields:
 - `lineTotal = sellingPrice * quantity`
@@ -98,7 +98,7 @@ Derived money fields:
 `product` (ref Product), `type` enum `opening|sale|cancel|manual_in|manual_out`, `quantityDelta` (signed integer), `reason`, `clientRequestId` (required for `manual_in`/`manual_out`), `bill?` (ref Bill), `user` (ref User), `stockAfter`, `createdAt` via timestamps.
 
 ### Settings
-Single document with key `store` (unique). Fields `storeName`, `address`, `phone`, `footer`. GET creates/returns it; PUT updates only whitelisted fields.
+Single document with key `store` (unique). Store Information: `storeName`, `address`, `phone`, `email`. Receipt Settings: `receiptSettings.footerMessage`. GET creates/returns it; PUT updates only whitelisted fields.
 
 ### Counter
 `_id: 'bill'`, `seq` number. Bill numbers are `BILL-${String(seq).padStart(6, '0')}`.
@@ -327,7 +327,7 @@ Base `/api`. Role checks are server-side.
 - `Reports`: daily/monthly reports, no Chart.js dependency.
 - `Dashboard`: role-scoped cards, low stock for Manager/Admin, recent bills, paginated history.
 - `Users`: list/create/active toggle/reset password; no controls on admin row.
-- `Settings`: store name, address, phone, bill footer.
+- `Settings`: store name, address, phone, email, receipt footer message; live receipt preview uses sample data and current edits, stores no preview/PDF config, and stays separate from `BillPdf`.
 
 ---
 

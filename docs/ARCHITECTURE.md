@@ -28,9 +28,9 @@ project/
         middleware/     auth.middleware.js, error.js
         services/       billing, cancel, stock, report
         controllers/, routes/
-        utils/          money.js, time.js, phone.js
-        seed.js, reset-admin.js
-      test/             auth.test.js (more test files planned)
+        utils/          money.js, time.js, phone.js, prompt.js
+        scripts/        seed.js, reset-admin.js
+      test/             auth.test.js, seed.test.js (more test files planned)
   docs/, plans/, AGENTS.md
 ```
 
@@ -38,13 +38,14 @@ project/
 Implemented:
 - Server scaffold, dotenv loading, MongoDB connection (`src/database/db.js`).
 - `User` model: unique lowercase email, bcrypt cost 12 hash on save, role enum, `isActive`, `tokenVersion`.
+- `Settings` model: single `store` document with unique key; top-level store info (`storeName`, `address`, `phone`, `email`) and `receiptSettings.footerMessage`, empty-string defaults.
 - Auth middleware: JWT signature and expiry check, user active and `tokenVersion` check, role hierarchy helper (`admin > manager > cashier`).
 - `POST /api/auth/login` (rate-limited), `GET /api/auth/me`, and `POST /api/auth/logout` (bumps `tokenVersion`, invalidating all of that user's tokens); JSON errors use `{ message }`.
-- Auth tests in `app/server/test/auth.test.js` run with `npm test`.
+- `npm run seed` creates one admin from hidden-password prompts and default settings once; safe to re-run. `npm run reset-admin` prompts hidden for a new password and bumps `tokenVersion`.
+- Tests in `app/server/test/auth.test.js` and `app/server/test/seed.test.js` run with `npm test`.
 
 Planned / not yet implemented:
 - Fail-fast env validation, `Model.init()` before listening, helmet and CORS.
-- Settings model, seed admin and default settings, `reset-admin.js`.
 - Users API, remaining models, services, controllers and routes; role-protected features.
 - Client auth: Login page, AuthContext, ProtectedRoute, Layout sidebar filtering and remaining screens.
 
@@ -58,6 +59,7 @@ Planned / not yet implemented:
 - `lib/money.ts`: integer paisa math and display formatting.
 - `lib/time.ts`: display times in `Asia/Kathmandu`.
 - `BillPdf`: client-side bill PDF using React-PDF.
+- Settings screen includes a live sample receipt preview from current store info and receipt footer; preview data is not stored and PDF generation stays in `BillPdf`.
 - Billing persists cart and `clientRequestId` in `localStorage` per cashier; clears on New Sale.
 
 ## Server
@@ -68,7 +70,7 @@ Planned / not yet implemented:
 - Config: `env.js` validates required env and fails fast; `db.js` connects MongoDB.
 - Startup order: validate env -> connect database -> `Model.init()` for every model -> listen. Startup fails if any index build fails.
 - Required env: `PORT`, `MONGODB_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, ImageKit keys.
-- Seed creates admin and default settings. `reset-admin.js` resets admin password from hidden prompt and increments `tokenVersion`.
+- Seed creates admin and default settings. `scripts/reset-admin.js` resets admin password from hidden prompt and increments `tokenVersion`.
 
 ## Database and transactions
 - Models and constraints: see `DATABASE.md`.

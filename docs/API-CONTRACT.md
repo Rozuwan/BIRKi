@@ -238,11 +238,11 @@ OPEN: exact field names.
 ### GET /api/settings
 Access: Any active user
 Description: returns store settings document (creates default if absent).
-Success: 200 `{ storeName, address, phone, footer }`
+Success: 200 `{ storeName, address, phone, email, receiptSettings: { footerMessage } }`
 
 ### PUT /api/settings
 Access: Admin
-Description: update whitelisted store fields.
-Request: `{ "storeName", "address", "phone", "footer" }`
+Description: update whitelisted store fields and receipt footer message.
+Request: `{ "storeName", "address", "phone", "email", "receiptSettings": { "footerMessage" } }`
 Success: 200 updated settings
 Errors: 400 validation

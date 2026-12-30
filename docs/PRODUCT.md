@@ -26,7 +26,7 @@ Admin inherits Manager, Manager inherits Cashier. API enforces roles and sidebar
 - Cancel bill: full rollback of stock, points and bill status; no time limit.
 - Lock: locks a cashier's completed bill when leaving receipt.
 - Users: admin creates Manager/Cashier accounts, activates/deactivates, resets passwords.
-- Settings: store name, address, phone, bill footer.
+- Settings: store name, address, phone, email, receipt footer message, live receipt preview.
 - Dashboard: today/month sales and bill counts, low stock, recent bills, paginated history.
 - Reports: daily sales, bill count, items sold, profit, bills; monthly summary, per-day totals, top products.
 
