@@ -1,0 +1,32 @@
+meta {
+  name: 03 Login Cashier
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{cashierEmail}}",
+    "password": "password123"
+  }
+}
+
+script:post-response {
+  bru.setVar("cashierToken", res.body.token);
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("returns cashier user", function () {
+    expect(res.body.user.role).to.equal("cashier");
+    expect(res.body.user.email).to.equal(bru.getVar("cashierEmail"));
+  });
+  test("hides passwordHash", function () {
+    expect(res.body.user).to.not.have.property("passwordHash");
+  });
+}

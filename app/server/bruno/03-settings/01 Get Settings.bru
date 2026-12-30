@@ -1,0 +1,31 @@
+meta {
+  name: 01 Get Settings
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/settings
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("returns settings shape", function () {
+    expect(res.body).to.have.all.keys(
+      "storeName",
+      "address",
+      "phone",
+      "email",
+      "receiptSettings"
+    );
+    expect(res.body.receiptSettings).to.have.property("footerMessage");
+  });
+}

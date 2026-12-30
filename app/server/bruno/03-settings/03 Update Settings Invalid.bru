@@ -1,0 +1,30 @@
+meta {
+  name: 03 Update Settings Invalid
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "storeName": 123
+  }
+}
+
+script:post-response {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("validation message", function () {
+    expect(res.body.message).to.equal("storeName must be a string");
+  });
+}

@@ -1,0 +1,30 @@
+meta {
+  name: 06 Reactivate Cashier
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/api/users/{{cashierId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "isActive": true
+  }
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("user reactivated", function () {
+    expect(res.body.isActive).to.equal(true);
+  });
+}

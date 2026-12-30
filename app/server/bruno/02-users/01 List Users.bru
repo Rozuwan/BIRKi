@@ -1,0 +1,35 @@
+meta {
+  name: 01 List Users
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/users
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:post-response {
+  const users = Array.isArray(res.body) ? res.body : [];
+  const admin = users.find((user) => user.role === "admin");
+  if (admin) bru.setVar("adminId", admin.id);
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("returns user array", function () {
+    expect(res.body).to.be.an("array");
+  });
+  test("hides passwordHash", function () {
+    for (const user of users) {
+      expect(user).to.not.have.property("passwordHash");
+    }
+  });
+  test("contains admin", function () {
+    expect(users.some((user) => user.role === "admin")).to.equal(true);
+  });
+}

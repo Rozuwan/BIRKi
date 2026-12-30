@@ -1,0 +1,30 @@
+meta {
+  name: 07 Deactivate Admin Rejected
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/api/users/{{adminId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "isActive": false
+  }
+}
+
+script:post-response {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("admin protected", function () {
+    expect(res.body.message).to.equal("Admin account cannot be deactivated");
+  });
+}

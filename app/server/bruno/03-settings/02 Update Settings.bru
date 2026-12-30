@@ -1,0 +1,39 @@
+meta {
+  name: 02 Update Settings
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "storeName": "BIRKi Store",
+    "address": "Kathmandu",
+    "phone": "9800000000",
+    "email": "store@example.com",
+    "receiptSettings": {
+      "footerMessage": "Thank you for shopping"
+    }
+  }
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("returns updated settings", function () {
+    expect(res.body.storeName).to.equal("BIRKi Store");
+    expect(res.body.receiptSettings.footerMessage).to.equal(
+      "Thank you for shopping"
+    );
+  });
+}
