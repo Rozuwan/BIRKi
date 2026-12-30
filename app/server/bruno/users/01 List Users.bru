@@ -1,0 +1,32 @@
+meta {
+  name: 01 List Users
+  type: http
+  seq: 1
+}
+
+get {
+  url: http://localhost:5000/api/users
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMzRiY2QzMGFlNDE0ZTc2NDZhMDU5YSIsInRva2VuVmVyc2lvbiI6MSwiaWF0IjoxNzk4NjE5ODE1LCJleHAiOjE3OTg2NjMwMTV9.eRpZ7r6Eg99--aiUjYsABeyik3ERgMUX3GK8zjL8rH8
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("returns user array", function () {
+    expect(res.body).to.be.an("array");
+  });
+  test("hides passwordHash", function () {
+    for (const user of res.body) {
+      expect(user).to.not.have.property("passwordHash");
+    }
+  });
+  test("contains admin", function () {
+    expect(res.body.some((user) => user.role === "admin")).to.equal(true);
+  });
+}
