@@ -31,6 +31,7 @@ project/
         utils/          money.js, time.js, phone.js, prompt.js
         scripts/        seed.js, reset-admin.js
       test/             auth.test.js, seed.test.js (more test files planned)
+      bruno/            Bruno API collection; Local.bru is gitignored (copy Local.example.bru)
   docs/, plans/, AGENTS.md
 ```
 

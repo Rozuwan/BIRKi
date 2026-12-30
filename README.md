@@ -26,6 +26,12 @@ Server only for now (from `app/server/`):
 
 Forgot admin password: `npm run reset-admin` (prompts hidden for a new password and ends existing sessions).
 
+## Bruno API tests
+Collection lives in `app/server/bruno/`. Open that folder in Bruno.
+1. Copy `environments/Local.example.bru` to `environments/Local.bru` and set the seeded admin email/password. `Local.bru` is gitignored; never commit real credentials.
+2. Select the **Local** environment in Bruno.
+3. Run the whole collection in order: `01-auth` → `02-users` → `03-settings` → `04-staff`. Later folders use variables saved by earlier ones.
+
 ## Docs
 - Product spec: [`docs/PRODUCT.md`](docs/PRODUCT.md)
 - Design and architecture: [`docs/`](docs/)
