@@ -29,6 +29,13 @@ Request: none
 Success: 200 `{ "id", "name", "email", "role" }`
 Errors: 401 missing header, invalid/expired token, inactive user or tokenVersion mismatch. Middleware verifies JWT signature and expiry first, then loads the user and checks `isActive` and `tokenVersion`.
 
+### POST /api/auth/logout
+Description: logout by incrementing the user's tokenVersion; all existing tokens for that user become invalid.
+Access: Any active user
+Request: none
+Success: 200 `{ "message": "Logged out" }`
+Errors: 401 missing header, invalid/expired token, inactive user or tokenVersion mismatch
+
 ## Users
 Access: Admin only.
 

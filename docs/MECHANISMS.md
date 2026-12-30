@@ -49,7 +49,7 @@ For every protected request:
 3. Reject if missing, `!isActive`, or token `tokenVersion !== user.tokenVersion`.
 4. Attach `req.user` and continue.
 
-Password reset increments `tokenVersion`, immediately invalidating that user's existing tokens.
+Password reset increments `tokenVersion`, immediately invalidating that user's existing tokens. `POST /auth/logout` also increments `tokenVersion`; this invalidates all existing tokens for that user across devices (no per-token denylist; accepted limit).
 
 ### Admin protection and recovery
 - API rejects deactivating, demoting, deleting or resetting the admin account.

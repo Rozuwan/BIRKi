@@ -39,7 +39,7 @@ Implemented:
 - Server scaffold, dotenv loading, MongoDB connection (`src/database/db.js`).
 - `User` model: unique lowercase email, bcrypt cost 12 hash on save, role enum, `isActive`, `tokenVersion`.
 - Auth middleware: JWT signature and expiry check, user active and `tokenVersion` check, role hierarchy helper (`admin > manager > cashier`).
-- `POST /api/auth/login` (rate-limited) and `GET /api/auth/me`; JSON errors use `{ message }`.
+- `POST /api/auth/login` (rate-limited), `GET /api/auth/me`, and `POST /api/auth/logout` (bumps `tokenVersion`, invalidating all of that user's tokens); JSON errors use `{ message }`.
 - Auth tests in `app/server/test/auth.test.js` run with `npm test`.
 
 Planned / not yet implemented:

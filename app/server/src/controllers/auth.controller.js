@@ -63,4 +63,15 @@ const me = (req, res) => {
   res.json(safeUser(req.user));
 };
 
-module.exports = { login, me };
+// logout => increment tokenVersion invalidates existing tokens
+// shortcut: logs out all sessions/devices for this user; add a per-token denylist later if needed.
+const logout = async (req, res) => {
+  await userModel.updateOne(
+    { _id: req.user._id },
+    { $inc: { tokenVersion: 1 } },
+  );
+
+  res.json({ message: "Logged out" });
+};
+
+module.exports = { login, me, logout };

@@ -161,6 +161,41 @@ test("tokenVersion bump invalidates old tokens", async () => {
   assert.equal(fresh.status, 200);
 });
 
+test("logout invalidates existing tokens and new login works", async () => {
+  const versionBefore = admin.tokenVersion;
+  const login = await request("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email: admin.email, password }),
+  });
+  const token = login.body.token;
+
+  const res = await request("/api/auth/logout", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { message: "Logged out" });
+
+  admin = await User.findById(admin._id);
+  assert.equal(admin.tokenVersion, versionBefore + 1);
+
+  const stale = await request("/api/auth/me", {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(stale.status, 401);
+
+  const relogin = await request("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email: admin.email, password }),
+  });
+  assert.equal(relogin.status, 200);
+
+  const fresh = await request("/api/auth/me", {
+    headers: { authorization: `Bearer ${relogin.body.token}` },
+  });
+  assert.equal(fresh.status, 200);
+});
+
 test("inactive user cannot login and existing token is rejected", async () => {
   const login = await request("/api/auth/login", {
     method: "POST",

@@ -119,6 +119,7 @@ If a returned bill differs from the cart, show the saved bill.
 - Login is email and password only. No OTP.
 - Admin creates Manager/Cashier accounts, activates or deactivates them and resets their passwords (min 8 characters).
 - A reset increases tokenVersion, which ends that user's sessions.
+- Logout increases tokenVersion, ending all existing sessions for that user across devices.
 - The admin account cannot be deactivated, demoted, deleted or reset through the API. `POST /users` accepts only `manager` or `cashier`.
 - Admin recovery: run `reset-admin.js` on the server. It reads the password from a hidden prompt, hashes the new password and increases tokenVersion.
 
@@ -155,6 +156,7 @@ If a returned bill differs from the cart, show the saved bill.
 |---|---|---|
 | Health, auth | `GET /health`, `POST /auth/login` | Public |
 | Me | `GET /auth/me` | Any user |
+| Logout | `POST /auth/logout` | Any active user |
 | Users | `GET, POST /users`, `PATCH /users/:id/status`, `PATCH /users/:id/password` | Admin |
 | Categories | `GET /categories` | Any user |
 | Categories | `POST /categories`, `PUT, DELETE /categories/:id` | Manager+ |
