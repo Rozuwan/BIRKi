@@ -42,6 +42,7 @@ Implemented:
 - Auth middleware: JWT signature and expiry check, user active and `tokenVersion` check, role hierarchy helper (`admin > manager > cashier`).
 - `POST /api/auth/login` (rate-limited), `GET /api/auth/me`, and `POST /api/auth/logout` (bumps `tokenVersion`, invalidating all of that user's tokens); JSON errors use `{ message }`.
 - Admin-only users API: `GET /api/users` (safe user list with `isActive`), `POST /api/users` (creates manager/cashier only; 409 duplicate email), `PATCH /api/users/:id/status` (deactivate bumps `tokenVersion`), `PATCH /api/users/:id/password` (min 8, bumps `tokenVersion`); admin target returns 409.
+- Settings API: `GET /api/settings` for any active user (creates default `store` document if absent); `PUT /api/settings` admin-only, updates whitelisted `storeName`, `address`, `phone`, `email`, `receiptSettings.footerMessage` (trimmed; invalid/empty body 400).
 - `npm run seed` creates one admin from hidden-password prompts and default settings once; safe to re-run. `npm run reset-admin` prompts hidden for a new password and bumps `tokenVersion`.
 - Tests in `app/server/test/auth.test.js` and `app/server/test/seed.test.js` run with `npm test`.
 

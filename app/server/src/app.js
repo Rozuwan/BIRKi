@@ -2,6 +2,7 @@ const express = require("express");
 
 const authRoutes = require("./routes/auth.route");
 const usersRoutes = require("./routes/users.route");
+const settingsRoutes = require("./routes/settings.route");
 
 const app = express();
 
@@ -11,6 +12,7 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 // users route
 app.use("/api/users", usersRoutes);
+app.use("/api/settings", settingsRoutes);
 
 // Error handling => unknown routes
 app.use((req, res) => {
