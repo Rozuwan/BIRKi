@@ -3,7 +3,7 @@
 Base path: `/api`.
 Auth header: `Authorization: Bearer <token>`.
 Roles: `admin > manager > cashier`; `own` means the resource belongs to the current cashier.
-All responses use JSON. Exact error body shape: OPEN — use one consistent `{ message }` error shape across the API.
+All responses use JSON. Errors use one consistent `{ message }` body across the API.
 Money values in requests and responses are integer paisa. Client never sends trusted totals, prices or points calculations.
 
 ## Health and auth
@@ -16,18 +16,18 @@ Success: 200 `{ status: "OK", message: "POS Server is running" }`
 Errors: none expected
 
 ### POST /api/auth/login
-Description: email/password login. No signup or OTP.
-Access: Public, rate-limited
+Description: email/password login. No signup or OTP. Email is trimmed and lowercased before lookup.
+Access: Public, rate-limited (10 requests per 15 minutes per IP)
 Request: `{ "email": "admin@example.com", "password": "secret123" }`
-Success: 200 `{ "token": "<jwt>", "user": { "id", "name", "email", "role" } }`
-Errors: 400 missing fields; 401 wrong credentials or inactive account; 429 rate limited
+Success: 200 `{ "token": "<jwt>", "user": { "id", "name", "email", "role" } }`. JWT uses HS256 and expires in 12 hours.
+Errors: 400 missing fields; 401 wrong credentials or inactive account; 429 `{ "message": "Too many login attempts, try again later" }`
 
 ### GET /api/auth/me
 Description: current active user.
 Access: Any active user
 Request: none
 Success: 200 `{ "id", "name", "email", "role" }`
-Errors: 401 invalid/expired token, inactive user or tokenVersion mismatch
+Errors: 401 missing header, invalid/expired token, inactive user or tokenVersion mismatch. Middleware verifies JWT signature and expiry first, then loads the user and checks `isActive` and `tokenVersion`.
 
 ## Users
 Access: Admin only.
@@ -54,7 +54,7 @@ Request: `{ "password": "newpassword" }`
 Success: 200 safe user
 Errors: 400 invalid password; 404 not found; admin cannot be reset through API
 
-No update-role or delete-user route is defined in spec. OPEN: confirm if those routes are excluded permanently.
+No update-role or delete-user route exists. Admin cannot be demoted or deleted through the API.
 
 ## Categories
 Minimum role noted per route.

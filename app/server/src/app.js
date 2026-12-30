@@ -1,5 +1,25 @@
 const express = require("express");
 
+const authRoutes = require("./routes/auth.route");
+
 const app = express();
+
+app.use(express.json());
+
+// default auth route
+app.use("/api/auth", authRoutes);
+
+// Error handling => unknown routes
+app.use((req, res) => {
+  res.status(404).json({ message: "Not found" });
+});
+// Error handling => backend error sends response to frontend
+app.use((err, req, res, next) => {
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "Invalid JSON" });
+  }
+  console.error(err);
+  return res.status(500).json({ message: "Server error" });
+});
 
 module.exports = app;

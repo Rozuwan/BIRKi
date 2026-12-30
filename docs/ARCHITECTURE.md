@@ -25,13 +25,28 @@ project/
         config/         env.js, db.js
         models/         User, Category, Product, Customer, Bill,
                         StockMovement, Settings, Counter
-        middleware/     auth.js, error.js
+        middleware/     auth.middleware.js, error.js
         services/       billing, cancel, stock, report
         controllers/, routes/
         utils/          money.js, time.js, phone.js
         seed.js, reset-admin.js
+      test/             auth.test.js (more test files planned)
   docs/, plans/, AGENTS.md
 ```
+
+## Current implementation status
+Implemented:
+- Server scaffold, dotenv loading, MongoDB connection (`src/database/db.js`).
+- `User` model: unique lowercase email, bcrypt cost 12 hash on save, role enum, `isActive`, `tokenVersion`.
+- Auth middleware: JWT signature and expiry check, user active and `tokenVersion` check, role hierarchy helper (`admin > manager > cashier`).
+- `POST /api/auth/login` (rate-limited) and `GET /api/auth/me`; JSON errors use `{ message }`.
+- Auth tests in `app/server/test/auth.test.js` run with `npm test`.
+
+Planned / not yet implemented:
+- Fail-fast env validation, `Model.init()` before listening, helmet and CORS.
+- Settings model, seed admin and default settings, `reset-admin.js`.
+- Users API, remaining models, services, controllers and routes; role-protected features.
+- Client auth: Login page, AuthContext, ProtectedRoute, Layout sidebar filtering and remaining screens.
 
 ## Client
 - React + Vite + TypeScript + SCSS.
