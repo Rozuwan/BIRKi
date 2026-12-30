@@ -168,3 +168,105 @@ test("create rejects invalid role, bad fields and duplicate email", async () => 
   const count = await User.countDocuments();
   assert.equal(count, 4);
 });
+
+test("status route rejects non-admin, bad input, unknown id and admin target", async () => {
+  const adminHeaders = { authorization: `Bearer ${tokenFor(admin)}` };
+  const patch = (id, body, headers = adminHeaders) =>
+    request(`/api/users/${id}/status`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify(body),
+    });
+
+  assert.equal(
+    (
+      await patch(
+        manager._id,
+        { isActive: false },
+        { authorization: `Bearer ${tokenFor(manager)}` }
+      )
+    ).status,
+    403
+  );
+  assert.equal((await patch(manager._id, {})).status, 400);
+  assert.equal((await patch(manager._id, { isActive: "false" })).status, 400);
+  assert.equal((await patch("not-an-id", { isActive: false })).status, 404);
+  assert.equal(
+    (await patch("507f1f77bcf86cd799439011", { isActive: false })).status,
+    404
+  );
+
+  const adminTarget = await patch(admin._id, { isActive: false });
+  assert.equal(adminTarget.status, 409);
+  assert.equal((await User.findById(admin._id)).isActive, true);
+});
+
+test("deactivate blocks login and old token; reactivate restores login", async () => {
+  const adminHeaders = { authorization: `Bearer ${tokenFor(admin)}` };
+  const created = await request("/api/users", {
+    method: "POST",
+    headers: adminHeaders,
+    body: JSON.stringify({
+      name: "Toggle Target",
+      email: "toggle.target@example.com",
+      password: "password123",
+      role: "cashier",
+    }),
+  });
+  assert.equal(created.status, 201);
+
+  const login = async () =>
+    request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        email: "toggle.target@example.com",
+        password: "password123",
+      }),
+    });
+  const first = await login();
+  assert.equal(first.status, 200);
+  const oldToken = first.body.token;
+
+  const patch = (isActive) =>
+    request(`/api/users/${created.body.id}/status`, {
+      method: "PATCH",
+      headers: adminHeaders,
+      body: JSON.stringify({ isActive }),
+    });
+
+  const deactivated = await patch(false);
+  assert.equal(deactivated.status, 200);
+  assert.equal(deactivated.body.isActive, false);
+  assert.equal("passwordHash" in deactivated.body, false);
+
+  assert.equal((await login()).status, 401);
+  assert.equal(
+    (
+      await request("/api/auth/me", {
+        headers: { authorization: `Bearer ${oldToken}` },
+      })
+    ).status,
+    401
+  );
+
+  const reactivated = await patch(true);
+  assert.equal(reactivated.status, 200);
+  assert.equal(reactivated.body.isActive, true);
+
+  // deactivation bumped tokenVersion, so the old token stays dead
+  assert.equal(
+    (
+      await request("/api/auth/me", {
+        headers: { authorization: `Bearer ${oldToken}` },
+      })
+    ).status,
+    401
+  );
+
+  const second = await login();
+  assert.equal(second.status, 200);
+  const me = await request("/api/auth/me", {
+    headers: { authorization: `Bearer ${second.body.token}` },
+  });
+  assert.equal(me.status, 200);
+});

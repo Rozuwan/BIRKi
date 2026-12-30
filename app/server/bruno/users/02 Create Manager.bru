@@ -17,7 +17,7 @@ auth:bearer {
 body:json {
   {
     "name": "Manager1",
-    "email": "manager@gmail.com",
+    "email": "{{newUserEmail}}",
     "password": "password123",
     "role": "manager"
   }
@@ -28,6 +28,7 @@ script:pre-request {
 }
 
 script:post-response {
+  bru.setVar("targetUserId", res.body.id);
   test("status 201", function () {
     expect(res.status).to.equal(201);
   });

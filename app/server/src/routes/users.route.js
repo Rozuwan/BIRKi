@@ -1,6 +1,10 @@
 const express = require("express");
 const { authenticate, requireRole } = require("../middleware/auth.middleware");
-const { listUsers, createUser } = require("../controllers/users.controller");
+const {
+  listUsers,
+  createUser,
+  setUserStatus,
+} = require("../controllers/users.controller");
 
 const router = express.Router();
 
@@ -9,5 +13,6 @@ router.use(authenticate, requireRole("admin"));
 
 router.get("/", listUsers);
 router.post("/", createUser);
+router.patch("/:id/status", setUserStatus);
 
 module.exports = router;

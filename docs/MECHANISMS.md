@@ -53,6 +53,7 @@ Password reset increments `tokenVersion`, immediately invalidating that user's e
 
 ### Admin protection and recovery
 - API rejects deactivating, demoting, deleting or resetting the admin account.
+- Status toggle validates boolean `isActive`; deactivating bumps `tokenVersion` so old tokens stay invalid after reactivation; admin target returns 409.
 - `POST /users` accepts only `manager` or `cashier`.
 - `scripts/reset-admin.js` runs on server, prompts hidden for password, hashes it (bcrypt cost 12), increments admin `tokenVersion`, saves, exits.
 

@@ -51,4 +51,27 @@ const createUser = async (req, res) => {
   }
 };
 
-module.exports = { listUsers, createUser };
+// activate or deactivate a user (admin cannot be deactivated)
+const setUserStatus = async (req, res) => {
+  const { isActive } = req.body || {};
+  if (typeof isActive !== "boolean") {
+    return res.status(400).json({ message: "isActive must be a boolean" });
+  }
+
+  const user = await userModel.findById(req.params.id).catch(() => null);
+  if (!user) {
+    return res.status(404).json({ message: "User not found" });
+  }
+  if (user.role === "admin") {
+    return res
+      .status(409)
+      .json({ message: "Admin account cannot be deactivated" });
+  }
+
+  user.isActive = isActive;
+  if (!isActive) user.tokenVersion += 1;
+  await user.save();
+  res.json(safeUser(user));
+};
+
+module.exports = { listUsers, createUser, setUserStatus };

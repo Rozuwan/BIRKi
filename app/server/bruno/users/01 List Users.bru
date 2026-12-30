@@ -11,10 +11,12 @@ get {
 }
 
 auth:bearer {
-  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMzRiY2QzMGFlNDE0ZTc2NDZhMDU5YSIsInRva2VuVmVyc2lvbiI6MSwiaWF0IjoxNzk4NjE5ODE1LCJleHAiOjE3OTg2NjMwMTV9.eRpZ7r6Eg99--aiUjYsABeyik3ERgMUX3GK8zjL8rH8
+  token: {{token}}
 }
 
 script:post-response {
+  const admin = res.body.find((user) => user.role === "admin");
+  if (admin) bru.setVar("adminUserId", admin.id);
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
