@@ -4,6 +4,7 @@ const {
   listUsers,
   createUser,
   setUserStatus,
+  resetUserPassword,
 } = require("../controllers/users.controller");
 
 const router = express.Router();
@@ -14,5 +15,6 @@ router.use(authenticate, requireRole("admin"));
 router.get("/", listUsers);
 router.post("/", createUser);
 router.patch("/:id/status", setUserStatus);
+router.patch("/:id/password", resetUserPassword);
 
 module.exports = router;

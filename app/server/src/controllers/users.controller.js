@@ -74,4 +74,34 @@ const setUserStatus = async (req, res) => {
   res.json(safeUser(user));
 };
 
-module.exports = { listUsers, createUser, setUserStatus };
+// reset a user's password and end all their sessions (admin cannot be reset through API)
+const resetUserPassword = async (req, res) => {
+  const { password } = req.body || {};
+  if (typeof password !== "string" || password.length < 8) {
+    return res
+      .status(400)
+      .json({ message: "Password must be at least 8 characters" });
+  }
+
+  const user = await userModel.findById(req.params.id).catch(() => null);
+  if (!user) {
+    return res.status(404).json({ message: "User not found" });
+  }
+  if (user.role === "admin") {
+    return res
+      .status(409)
+      .json({ message: "Admin password cannot be reset through API" });
+  }
+
+  user.passwordHash = password;
+  user.tokenVersion += 1;
+  await user.save();
+  res.json(safeUser(user));
+};
+
+module.exports = {
+  listUsers,
+  createUser,
+  setUserStatus,
+  resetUserPassword,
+};

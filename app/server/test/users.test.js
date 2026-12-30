@@ -270,3 +270,85 @@ test("deactivate blocks login and old token; reactivate restores login", async (
   });
   assert.equal(me.status, 200);
 });
+
+test("password reset validates gating, input, id and admin target", async () => {
+  const adminHeaders = { authorization: `Bearer ${tokenFor(admin)}` };
+  const patch = (id, body, headers = adminHeaders) =>
+    request(`/api/users/${id}/password`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify(body),
+    });
+
+  assert.equal((await request(`/api/users/${manager._id}/password`, {
+    method: "PATCH",
+    body: JSON.stringify({ password: "newpassword123" }),
+  })).status, 401);
+  assert.equal(
+    (await patch(
+      manager._id,
+      { password: "newpassword123" },
+      { authorization: `Bearer ${tokenFor(manager)}` }
+    )).status,
+    403
+  );
+  assert.equal((await patch(manager._id, { password: "short" })).status, 400);
+  assert.equal((await patch("not-an-id", { password: "newpassword123" })).status, 404);
+  assert.equal(
+    (
+      await patch("507f1f77bcf86cd799439011", { password: "newpassword123" })
+    ).status,
+    404
+  );
+  const adminTarget = await patch(admin._id, { password: "newpassword123" });
+  assert.equal(adminTarget.status, 409);
+});
+
+test("password reset hashes new password, ends old sessions and old password fails", async () => {
+  const adminHeaders = { authorization: `Bearer ${tokenFor(admin)}` };
+  const created = await request("/api/users", {
+    method: "POST",
+    headers: adminHeaders,
+    body: JSON.stringify({
+      name: "Reset Target",
+      email: "reset.target@example.com",
+      password: "password123",
+      role: "cashier",
+    }),
+  });
+  assert.equal(created.status, 201);
+
+  const login = (password) =>
+    request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email: "reset.target@example.com", password }),
+    });
+  const before = await login("password123");
+  assert.equal(before.status, 200);
+  const oldToken = before.body.token;
+
+  const reset = await request(`/api/users/${created.body.id}/password`, {
+    method: "PATCH",
+    headers: adminHeaders,
+    body: JSON.stringify({ password: "newpassword123" }),
+  });
+  assert.equal(reset.status, 200);
+  assert.equal("passwordHash" in reset.body, false);
+
+  assert.equal(
+    (
+      await request("/api/auth/me", {
+        headers: { authorization: `Bearer ${oldToken}` },
+      })
+    ).status,
+    401
+  );
+  assert.equal((await login("password123")).status, 401);
+
+  const fresh = await login("newpassword123");
+  assert.equal(fresh.status, 200);
+  const freshMe = await request("/api/auth/me", {
+    headers: { authorization: `Bearer ${fresh.body.token}` },
+  });
+  assert.equal(freshMe.status, 200);
+});
