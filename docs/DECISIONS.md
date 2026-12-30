@@ -170,6 +170,20 @@ Accepted project scope.
 - Payment method is cash only.
 - No split/card/QR payments, multi-shop, multi-timezone or multi-currency.
 
+## Decision: One feature per commit and push
+Status: Accepted
+
+### Reason
+Keep history easy to review, revert and improve one feature at a time.
+
+### Consequences
+- Each feature gets its own commit containing its code, tests and affected docs.
+- Do not mix multiple features or unrelated refactors in one commit.
+- Stage explicit files per commit; never use `git add .` across mixed work.
+- Keep plan checkbox updates and docs-only cleanup in a separate `docs:` commit.
+- Commit subject uses `feat:`, `fix:`, `docs:`, `test:`, `refactor:` or `chore:` and names the one feature.
+- Run relevant tests before pushing the feature.
+
 ## Decision: Accepted limits
 Status: Accepted
 
