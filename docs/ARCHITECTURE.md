@@ -36,7 +36,7 @@ project/
 ```
 
 ## Current implementation status
-Implemented:
+Backend first, then client UI (plan 11). Implemented:
 - Server scaffold, dotenv loading, MongoDB connection (`src/database/db.js`).
 - `User` model: unique lowercase email, bcrypt cost 12 hash on save, role enum, `isActive`, `tokenVersion`.
 - `Settings` model: single `store` document with unique key; top-level store info (`storeName`, `address`, `phone`, `email`) and `receiptSettings.footerMessage`, empty-string defaults.
@@ -45,12 +45,12 @@ Implemented:
 - Admin-only users API: `GET /api/users` (safe user list with `isActive`), `POST /api/users` (creates manager/cashier only; 409 duplicate email), `PATCH /api/users/:id/status` (deactivate bumps `tokenVersion`), `PATCH /api/users/:id/password` (min 8, bumps `tokenVersion`); admin target returns 409.
 - Settings API: admin-only `GET /api/settings` (creates default `store` document if absent) and `PUT /api/settings`, updates whitelisted `storeName`, `address`, `phone`, `email`, `receiptSettings.footerMessage` (trimmed; invalid/empty body 400).
 - `npm run seed` creates one admin from hidden-password prompts and default settings once; safe to re-run. `npm run reset-admin` prompts hidden for a new password and bumps `tokenVersion`.
-- Tests in `app/server/test/auth.test.js` and `app/server/test/seed.test.js` run with `npm test`.
+- Tests in `app/server/test/auth.test.js`, `users.test.js`, `settings.test.js` and `seed.test.js` run with `npm test`.
 
 Planned / not yet implemented:
-- Fail-fast env validation, `Model.init()` before listening, helmet and CORS.
-- Users API, remaining models, services, controllers and routes; role-protected features.
-- Client auth: Login page, AuthContext, ProtectedRoute, Layout sidebar filtering and remaining screens.
+- Fail-fast env validation, health route, `Model.init()` before listening, helmet and restricted CORS.
+- Remaining backend: catalog/images, inventory, customers/points, billing, lock/cancel, dashboard/reports APIs and their tests.
+- Client UI (after backend): setup, auth shell, all screens, PDF, production build with expected checks.
 
 ## Client
 - React + Vite + TypeScript + SCSS.

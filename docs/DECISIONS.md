@@ -184,6 +184,17 @@ Keep history easy to review, revert and improve one feature at a time.
 - Commit subject uses `feat:`, `fix:`, `docs:`, `test:`, `refactor:` or `chore:` and names the one feature.
 - Run relevant tests before pushing the feature.
 
+## Decision: Backend complete before frontend UI
+Status: Accepted
+
+### Reason
+Keep API and rules verified before UI depends on them.
+
+### Consequences
+- Implement and test all server plans before client UI work.
+- Freeze API contract shapes before starting the client.
+- Client UI tasks live in plan 11 and start only after backend plans complete.
+
 ## Decision: Accepted limits
 Status: Accepted
 

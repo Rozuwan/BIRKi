@@ -16,6 +16,7 @@ app/server/: Node + Express + MongoDB (Mongoose).
 ## How to work with me
 - Before implementation: read `AGENTS.md`, relevant files in `docs/`, relevant `plans/active/`, then inspect the code.
 - Read the plan in `plans/active/` first. Wait for my OK before editing.
+- Backend first: finish backend plans before client UI (plan 11).
 - One task at a time. No unrelated changes.
 - When I say "I'll write this", explain and review, don't write it.
 - Ask before adding a dependency.

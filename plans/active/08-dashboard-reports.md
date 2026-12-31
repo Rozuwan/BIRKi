@@ -1,7 +1,7 @@
 # Plan 08: Dashboard and reports
 
 ## Objective
-Implement role-scoped dashboard and Nepal-time daily/monthly reports.
+Implement role-scoped dashboard API and Nepal-time daily/monthly report APIs.
 
 ## Tasks
 - [ ] Add time utils for UTC+05:45 day/month start/end conversion in UTC; test boundary dates.
@@ -10,7 +10,6 @@ Implement role-scoped dashboard and Nepal-time daily/monthly reports.
 - [ ] Sales = sum total on completed bills; exclude cancelled; profit uses bill costPrice snapshot.
 - [ ] Daily: sales, bill count, items sold, profit, bills.
 - [ ] Monthly: summary, per-day totals, top products.
-- [ ] Add Dashboard and Reports screens without Chart.js.
 - [ ] Add tests: Nepal day/month boundaries, cancelled exclusion, cashier scoping, profit snapshot, role access.
 
 ## Done when

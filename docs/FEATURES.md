@@ -181,16 +181,17 @@ If a returned bill differs from the cart, show the saved bill.
 - **Tests (`node:test`, supertest):** points math, Nepal boundaries, stock concurrency, duplicate, manual stock replay/concurrent/conflict, truly concurrent same-key and retried requests, lock on a cancelled bill, cancel with an inactive product, upload limits, cancel rollback, double cancel and lock, cancel after lock, cancel after a newer bill, chain-cancel after a cancelled latest bill, negative points reversal, failed-transaction rollback, password reset ending sessions, admin protection, negative and empty input, inactive products, lock/cancel race, role and cost hiding
 
 ## 13. Build order
+Backend first, then client UI:
 1. Setup, database, seed (admin and default settings)
 2. Login, roles and Users API
-3. Categories, products, images
-4. Inventory
-5. Customers and points
-6. Billing and PDF
-7. Lock and cancel
-8. Dashboard and reports
-9. Users and settings screens, reset script
-10. Tests and deploy (write each feature's tests as you build it)
+3. Categories, products, images API
+4. Inventory API
+5. Customers and points API
+6. Billing and idempotency API (includes store snapshot and history)
+7. Lock and cancel API
+8. Dashboard and reports API
+9. Backend tests and deploy checks (write each feature's tests as you build it)
+10. Client UI: setup, screens, PDF and production build (plan 11)
 
 ## 14. Accepted limits
 - No points ledger, cancelled-bill screen, email reset or OTP

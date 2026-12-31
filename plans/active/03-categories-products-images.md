@@ -1,7 +1,7 @@
 # Plan 03: Categories, products, images
 
 ## Objective
-Implement catalog, category management and validated image upload.
+Implement catalog API, category management and validated image upload.
 
 ## Tasks
 - [ ] Add Category model with unique name index; GET any user, write Manager+.
@@ -13,7 +13,6 @@ Implement catalog, category management and validated image upload.
 - [ ] Prevent stock changes on product edit.
 - [ ] Add image upload: multer 2 MB, JPEG/PNG/WebP, verify actual bytes, upload to ImageKit, store imageUrl/imageFileId.
 - [ ] Hide costPrice from cashier responses.
-- [ ] Client: Products page: table/search, add/edit form with image, category manager.
 - [ ] Add tests: duplicate SKU, inactive category, upload size/bytes/fake extension, stock hidden/unchanged on edit, cost hiding.
 
 ## Done when
