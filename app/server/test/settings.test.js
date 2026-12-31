@@ -77,11 +77,23 @@ test.after(async () => {
   await mongoose.disconnect();
 });
 
-test("GET settings requires auth and returns defaults once for any active user", async () => {
+test("GET settings is admin only and creates default once", async () => {
   assert.equal((await request("/api/settings")).status, 401);
 
+  for (const user of [manager, cashier]) {
+    assert.equal(
+      (
+        await request("/api/settings", {
+          headers: authHeaders(user),
+        })
+      ).status,
+      403
+    );
+  }
+  assert.equal(await Settings.countDocuments(), 0);
+
   const first = await request("/api/settings", {
-    headers: authHeaders(cashier),
+    headers: authHeaders(admin),
   });
   assert.equal(first.status, 200);
   assert.deepEqual(first.body, {
@@ -93,7 +105,7 @@ test("GET settings requires auth and returns defaults once for any active user",
   });
 
   const second = await request("/api/settings", {
-    headers: authHeaders(manager),
+    headers: authHeaders(admin),
   });
   assert.equal(second.status, 200);
   assert.equal(await Settings.countDocuments(), 1);
@@ -142,9 +154,14 @@ test("admin updates settings, trims values and ignores unknown fields", async ()
   assert.equal(await Settings.countDocuments(), 1);
 
   const fetched = await request("/api/settings", {
-    headers: authHeaders(cashier),
+    headers: authHeaders(admin),
   });
   assert.deepEqual(fetched.body, res.body);
+
+  const forbidden = await request("/api/settings", {
+    headers: authHeaders(cashier),
+  });
+  assert.equal(forbidden.status, 403);
 });
 
 test("partial update keeps other fields intact", async () => {

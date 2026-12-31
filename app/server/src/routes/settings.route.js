@@ -7,7 +7,9 @@ const {
 
 const router = express.Router();
 
-router.get("/", authenticate, getSettings);
-router.put("/", authenticate, requireRole("admin"), updateSettings);
+router.use(authenticate, requireRole("admin"));
+
+router.get("/", getSettings);
+router.put("/", updateSettings);
 
 module.exports = router;
