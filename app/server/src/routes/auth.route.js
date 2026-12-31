@@ -7,17 +7,40 @@ const router = express.Router();
 
 // shortcut: in-memory limiter resets on restart and is per process; use a shared store when scaling.
 
-//  rate-limited to 10 requests / 15 min per IP
+// 10 failed logins / 15 min per IP and per account
+const rateLimitMessage = {
+  message: "Too many login attempts, try again later",
+};
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
+  skipSuccessfulRequests: true,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  message: { message: "Too many login attempts, try again later" },
+  message: rateLimitMessage,
+});
+
+const loginAccountLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: rateLimitMessage,
+  skip: (req) =>
+    typeof req.body?.email !== "string" || !req.body.email.trim(),
+  keyGenerator: (req) => {
+    const email =
+      typeof req.body?.email === "string"
+        ? req.body.email.trim().toLowerCase()
+        : "";
+    return email || "invalid-email";
+  },
 });
 
 // login Route
-router.post("/login", loginLimiter, login);
+router.post("/login", loginLimiter, loginAccountLimiter, login);
 
 router.get("/me", authenticate, me);
 

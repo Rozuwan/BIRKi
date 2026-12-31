@@ -1,4 +1,5 @@
 // Resets the admin password from a hidden prompt (min 8 chars) and bumps tokenVersion so existing sessions end.
+const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
 const User = require("../models/user.model");
 const { createPrompt } = require("../utils/prompt");
@@ -6,6 +7,9 @@ const { createPrompt } = require("../utils/prompt");
 async function resetAdminPassword(password) {
   if (typeof password !== "string" || password.length < 8) {
     throw new Error("Password must be at least 8 characters");
+  }
+  if (bcrypt.truncates(password)) {
+    throw new Error("Password must be at most 72 bytes");
   }
 
   const admin = await User.findOne({ role: "admin" });
@@ -32,7 +36,7 @@ async function main() {
 
   const prompt = createPrompt();
   try {
-    const password = await prompt.askHidden("New admin password (min 8): ");
+    const password = await prompt.askHidden("New admin password (min 8, max 72 bytes): ");
     await resetAdminPassword(password);
   } finally {
     prompt.close();

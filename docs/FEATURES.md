@@ -117,7 +117,7 @@ If a returned bill differs from the cart, show the saved bill.
 
 ## 7. Users and passwords
 - Login is email and password only. No OTP.
-- Admin creates Manager/Cashier accounts, activates or deactivates them and resets their passwords (min 8 characters).
+- Admin creates Manager/Cashier accounts, activates or deactivates them and resets their passwords (min 8 characters, max 72 UTF-8 bytes).
 - A reset increases tokenVersion, which ends that user's sessions.
 - Logout increases tokenVersion, ending all existing sessions for that user across devices.
 - The admin account cannot be deactivated, demoted, deleted or reset through the API. `POST /users` accepts only `manager` or `cashier`.

@@ -6,6 +6,16 @@ const settingsRoutes = require("./routes/settings.route");
 
 const app = express();
 
+const trustProxy = process.env.TRUST_PROXY?.trim();
+if (trustProxy) {
+  app.set(
+    "trust proxy",
+    /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy,
+  );
+} else {
+  app.set("trust proxy", "loopback");
+}
+
 app.use(express.json());
 
 // default auth route

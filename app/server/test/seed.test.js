@@ -75,6 +75,10 @@ test("seed creates admin and default settings once", async () => {
     () => ensureSeed({ email: "admin@example.com", password: "short" }),
     /at least 8 characters/,
   );
+  await assert.rejects(
+    () => ensureSeed({ email: "admin@example.com", password: "a".repeat(73) }),
+    /at most 72 bytes/,
+  );
 
   const first = await ensureSeed({
     name: " Admin ",
@@ -147,6 +151,10 @@ test("reset-admin changes password, bumps tokenVersion and ends sessions", async
   await assert.rejects(
     () => resetAdminPassword("short"),
     /at least 8 characters/,
+  );
+  await assert.rejects(
+    () => resetAdminPassword("a".repeat(73)),
+    /at most 72 bytes/,
   );
   const before = await User.findOne({ role: "admin" });
   assert.equal(before.tokenVersion, 0);

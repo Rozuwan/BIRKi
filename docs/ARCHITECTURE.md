@@ -41,14 +41,15 @@ Backend first, then client UI (plan 11). Implemented:
 - `User` model: unique lowercase email, bcrypt cost 12 hash on save, role enum, `isActive`, `tokenVersion`.
 - `Settings` model: single `store` document with unique key; top-level store info (`storeName`, `address`, `phone`, `email`) and `receiptSettings.footerMessage`, empty-string defaults.
 - Auth middleware: JWT signature and expiry check, user active and `tokenVersion` check, role hierarchy helper (`admin > manager > cashier`).
-- `POST /api/auth/login` (rate-limited), `GET /api/auth/me`, and `POST /api/auth/logout` (bumps `tokenVersion`, invalidating all of that user's tokens); JSON errors use `{ message }`.
-- Admin-only users API: `GET /api/users` (safe user list with `isActive`), `POST /api/users` (creates manager/cashier only; 409 duplicate email), `PATCH /api/users/:id/status` (deactivate bumps `tokenVersion`), `PATCH /api/users/:id/password` (min 8, bumps `tokenVersion`); admin target returns 409.
+- `POST /api/auth/login` (rate-limited per IP and per account email; same generic 401 for unknown email, wrong password or inactive account; dummy bcrypt compare prevents timing enumeration), `GET /api/auth/me`, and `POST /api/auth/logout` (bumps `tokenVersion`, invalidating all of that user's tokens); JSON errors use `{ message }`.
+- Admin-only users API: `GET /api/users` (safe user list with `isActive`), `POST /api/users` (creates manager/cashier only; 409 duplicate email), `PATCH /api/users/:id/status` (deactivate bumps `tokenVersion`), `PATCH /api/users/:id/password` (8-72 UTF-8 bytes, bumps `tokenVersion`); admin target returns 409.
+- Startup rejects missing, placeholder or under-32-byte `JWT_SECRET`. Password creation/reset rejects values bcrypt would truncate (>72 UTF-8 bytes). Unknown-email logins still perform one cost-12 bcrypt comparison. `TRUST_PROXY` configures Express trust proxy; default is `loopback`.
 - Settings API: admin-only `GET /api/settings` (creates default `store` document if absent) and `PUT /api/settings`, updates whitelisted `storeName`, `address`, `phone`, `email`, `receiptSettings.footerMessage` (trimmed; invalid/empty body 400).
 - `npm run seed` creates one admin from hidden-password prompts and default settings once; safe to re-run. `npm run reset-admin` prompts hidden for a new password and bumps `tokenVersion`.
 - Tests in `app/server/test/auth.test.js`, `users.test.js`, `settings.test.js` and `seed.test.js` run with `npm test`.
 
 Planned / not yet implemented:
-- Fail-fast env validation, health route, `Model.init()` before listening, helmet and restricted CORS.
+- Fail-fast validation of remaining env vars, health route, `Model.init()` before listening, helmet and restricted CORS.
 - Remaining backend: catalog/images, inventory, customers/points, billing, lock/cancel, dashboard/reports APIs and their tests.
 - Client UI (after backend): setup, auth shell, all screens, PDF, production build with expected checks.
 
@@ -72,7 +73,7 @@ Planned / not yet implemented:
 - Services own multi-step business logic: `billing`, `cancel`, `stock`, `report`.
 - Config: `env.js` validates required env and fails fast; `db.js` connects MongoDB.
 - Startup order: validate env -> connect database -> `Model.init()` for every model -> listen. Startup fails if any index build fails.
-- Required env: `PORT`, `MONGODB_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, ImageKit keys.
+- Required env: `PORT`, `MONGODB_URI`, `JWT_SECRET` (random, 32+ bytes; validated at startup), `CLIENT_ORIGIN`, ImageKit keys. Optional `TRUST_PROXY` for reverse-proxy deployments (defaults to `loopback`).
 - Seed creates admin and default settings. `scripts/reset-admin.js` resets admin password from hidden prompt and increments `tokenVersion`.
 
 ## Database and transactions

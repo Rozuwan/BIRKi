@@ -20,7 +20,7 @@ Single-shop point of sale for a college project.
 ## Run
 Server only for now (from `app/server/`):
 1. `npm install`
-2. Copy `.env.example` to `.env` and set `MONGODB_URI`
+2. Copy `.env.example` to `.env` and set `MONGODB_URI` and `JWT_SECRET` (random, 32+ bytes; server refuses to start otherwise)
 3. `npm run seed` — prompts for admin name, email and password once; creates admin and default store settings
 4. `npm run dev` or `npm start` — listens on `PORT` from `.env` (example uses `5000`)
 

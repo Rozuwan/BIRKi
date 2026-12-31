@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const path = require("node:path");
 require("dotenv").config();
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || "test-jwt-secret";
@@ -60,6 +62,22 @@ test("user model normalizes email and hashes password with bcrypt cost 12", asyn
   assert.equal(await bcrypt.compare(password, admin.passwordHash), true);
 });
 
+test("server refuses missing, placeholder, or short JWT_SECRET", () => {
+  for (const secret of ["", "change-me", "too-short"]) {
+    const result = spawnSync(
+      process.execPath,
+      [path.join(__dirname, "..", "server.js")],
+      {
+        env: { ...process.env, JWT_SECRET: secret },
+        encoding: "utf8",
+        timeout: 10000,
+      },
+    );
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /JWT_SECRET must be a random value/);
+  }
+});
+
 test("login validates input and rejects wrong credentials", async () => {
   const missing = await request("/api/auth/login", {
     method: "POST",
@@ -72,6 +90,30 @@ test("login validates input and rejects wrong credentials", async () => {
     body: JSON.stringify({ email: admin.email, password: "wrong-password" }),
   });
   assert.equal(wrong.status, 401);
+});
+
+test("login returns the same error for unknown, wrong-password and inactive accounts", async () => {
+  await User.create({
+    name: "Inactive Login",
+    email: "inactive.login@example.com",
+    passwordHash: "inactivepass123",
+    role: "cashier",
+    isActive: false,
+  });
+
+  const attempts = [
+    { email: "unknown.login@example.com", password: "wrong-password" },
+    { email: admin.email, password: "wrong-password" },
+    { email: "inactive.login@example.com", password: "inactivepass123" },
+  ];
+  for (const credentials of attempts) {
+    const res = await request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify(credentials),
+    });
+    assert.equal(res.status, 401);
+    assert.deepEqual(res.body, { message: "Invalid email or password" });
+  }
 });
 
 test("login returns token and safe user without passwordHash", async () => {
@@ -243,6 +285,50 @@ test("requireRole enforces admin > manager > cashier", () => {
   assert.equal(run("manager").passed, true);
   assert.equal(run("cashier").status, 403);
   assert.throws(() => requireRole("owner"));
+});
+
+test("successful logins do not consume rate limits", async () => {
+  const password = "limiterpass123";
+  await User.create({
+    name: "Limiter User",
+    email: "limiter.user@example.com",
+    passwordHash: password,
+    role: "cashier",
+  });
+
+  for (let i = 0; i < 11; i += 1) {
+    const res = await request("/api/auth/login", {
+      method: "POST",
+      headers: { "x-forwarded-for": "203.0.113.10" },
+      body: JSON.stringify({
+        email: "limiter.user@example.com",
+        password,
+      }),
+    });
+    assert.equal(res.status, 200);
+  }
+});
+
+test("failed logins are limited per account across IPs", async () => {
+  const email = "distributed.target@example.com";
+  for (let i = 0; i < 10; i += 1) {
+    const res = await request("/api/auth/login", {
+      method: "POST",
+      headers: { "x-forwarded-for": `198.51.100.${i + 1}` },
+      body: JSON.stringify({ email, password: "wrong-password" }),
+    });
+    assert.equal(res.status, 401);
+  }
+
+  const limited = await request("/api/auth/login", {
+    method: "POST",
+    headers: { "x-forwarded-for": "198.51.100.11" },
+    body: JSON.stringify({ email, password: "wrong-password" }),
+  });
+  assert.equal(limited.status, 429);
+  assert.deepEqual(limited.body, {
+    message: "Too many login attempts, try again later",
+  });
 });
 
 test("login is rate limited", async () => {

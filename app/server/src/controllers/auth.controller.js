@@ -2,6 +2,9 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const userModel = require("../models/user.model");
 
+const DUMMY_PASSWORD_HASH =
+  "$2b$12$6ePJpOU1MJMcrSsuM2M/7ehfUP4mlfyyRNkI2ENgaX.67K3O7bkHu";
+
 /* data sanitization: returns a new object containing only selected information. */
 const safeUser = (user) => ({
   id: String(user._id),
@@ -27,13 +30,12 @@ const login = async (req, res) => {
 
   // checks existing user
   const user = await userModel.findOne({ email: email.trim().toLowerCase() });
-  // Error handling => verify loggedin user
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+  const passwordMatches = await bcrypt.compare(
+    password,
+    user?.passwordHash || DUMMY_PASSWORD_HASH,
+  );
+  if (!user || !passwordMatches || !user.isActive) {
     return res.status(401).json({ message: "Invalid email or password" });
-  }
-  // Error handling => Reject inactive user
-  if (!user.isActive) {
-    return res.status(401).json({ message: "Account is inactive" });
   }
 
   const secret = process.env.JWT_SECRET;

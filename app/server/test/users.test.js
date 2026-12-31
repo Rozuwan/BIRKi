@@ -165,6 +165,14 @@ test("create rejects invalid role, bad fields and duplicate email", async () => 
   });
   assert.equal(duplicate.status, 409);
 
+  const longPassword = await post({
+    name: "Long Password",
+    email: "long.password@example.com",
+    password: "é".repeat(37),
+    role: "cashier",
+  });
+  assert.equal(longPassword.status, 400);
+
   const count = await User.countDocuments();
   assert.equal(count, 4);
 });
@@ -293,6 +301,10 @@ test("password reset validates gating, input, id and admin target", async () => 
     403
   );
   assert.equal((await patch(manager._id, { password: "short" })).status, 400);
+  assert.equal(
+    (await patch(manager._id, { password: "é".repeat(37) })).status,
+    400
+  );
   assert.equal((await patch("not-an-id", { password: "newpassword123" })).status, 404);
   assert.equal(
     (

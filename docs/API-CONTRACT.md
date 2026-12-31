@@ -17,10 +17,10 @@ Errors: none expected
 
 ### POST /api/auth/login
 Description: email/password login. No signup or OTP. Email is trimmed and lowercased before lookup.
-Access: Public, rate-limited (10 requests per 15 minutes per IP)
+Access: Public, rate-limited (10 failed logins per 15 minutes per IP and per account email; successful logins are not counted)
 Request: `{ "email": "admin@example.com", "password": "secret123" }`
 Success: 200 `{ "token": "<jwt>", "user": { "id", "name", "email", "role" } }`. JWT uses HS256 and expires in 12 hours.
-Errors: 400 missing fields; 401 wrong credentials or inactive account; 429 `{ "message": "Too many login attempts, try again later" }`
+Errors: 400 missing fields; 401 `{ "message": "Invalid email or password" }` for unknown email, wrong password or inactive account; 429 `{ "message": "Too many login attempts, try again later" }`
 
 ### GET /api/auth/me
 Description: current active user.
@@ -45,9 +45,9 @@ Success: 200 array of safe users (no passwordHash)
 
 ### POST /api/users
 Description: create Manager or Cashier.
-Request: `{ "name", "email", "password", "role": "manager" | "cashier" }`
+Request: `{ "name", "email", "password", "role": "manager" | "cashier" }`; password must be 8+ characters and at most 72 UTF-8 bytes
 Success: 201 safe user
-Errors: 400 validation; 409 duplicate email; admin role rejected
+Errors: 400 validation or password over 72 bytes; 409 duplicate email; admin role rejected
 
 ### PATCH /api/users/:id/status
 Description: activate or deactivate user.
@@ -56,10 +56,10 @@ Success: 200 safe user
 Errors: 400/409 admin cannot be deactivated; 404 not found
 
 ### PATCH /api/users/:id/password
-Description: reset user password; min 8 characters; increments tokenVersion ending sessions.
+Description: reset user password; min 8 characters and max 72 UTF-8 bytes; increments tokenVersion ending sessions.
 Request: `{ "password": "newpassword" }`
 Success: 200 safe user
-Errors: 400 invalid password; 404 not found; admin cannot be reset through API
+Errors: 400 invalid password or over 72 bytes; 404 not found; admin cannot be reset through API
 
 No update-role or delete-user route exists. Admin cannot be demoted or deleted through the API.
 

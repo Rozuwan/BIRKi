@@ -35,10 +35,11 @@ Implementation companion to `FEATURES.md`. Every feature in `FEATURES.md` maps t
 
 ### Login mechanism
 1. Normalize email to lowercase/trim.
-2. Find user and `bcrypt.compare` password.
-3. Reject missing, wrong password or `isActive: false`.
+2. Find user and `bcrypt.compare` password. Missing users compare against a fixed dummy cost-12 hash so timing matches existing users.
+3. Reject unknown email, wrong password or `isActive: false` with the same 401 message: `Invalid email or password`.
 4. Sign JWT with user id and `tokenVersion`, expiry 12 hours.
 5. Return token + safe user (`id,name,email,role`), never `passwordHash`.
+6. Login is limited to 10 failed attempts per 15 minutes per IP and per normalized account email; successful logins do not consume quota.
 
 No signup, registration or OTP route exists. Only `scripts/seed.js` creates the admin.
 
@@ -299,10 +300,11 @@ Base `/api`. Role checks are server-side.
 
 ## 11. Security mechanisms
 
-- Required env checked on boot; fail fast.
+- `JWT_SECRET` checked on boot; missing, placeholder or under-32-byte values stop startup.
 - Every protected request checks `isActive` and `tokenVersion`.
-- JWT expires in 12 hours; bcrypt cost 12.
-- Rate-limit login; helmet; restricted CORS to `CLIENT_ORIGIN`; body size limit.
+- JWT expires in 12 hours; bcrypt cost 12; bcrypt 72-byte truncation prevented by rejecting longer passwords.
+- Login rate-limit per IP and per account email; successful logins do not count. Helmet; restricted CORS to `CLIENT_ORIGIN`; body size limit.
+- `JWT_SECRET` must be random and at least 32 bytes; startup fails on missing, placeholder or short values.
 - Whitelist request fields on every create/update; never mass-assign.
 - Server recalculates all totals, points, change, cashDue; never trusts client totals.
 - Duplicate email/category/SKU/phone/billNumber/clientRequestId handled with unique indexes and mapped to proper 4xx errors (customer phone 409).

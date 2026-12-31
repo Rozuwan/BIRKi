@@ -36,7 +36,7 @@ app/server/: Node + Express + MongoDB (Mongoose).
 
 ## Commands
 Server (run from `app/server/`):
-- Setup: copy `.env.example` to `.env` and set `MONGODB_URI`
+- Setup: copy `.env.example` to `.env` and set `MONGODB_URI` and `JWT_SECRET` (random, 32+ bytes); optionally set `TRUST_PROXY` when behind a reverse proxy
 - Install: `npm install`
 - Dev: `npm run dev`
 - Start: `npm start`

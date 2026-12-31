@@ -1,4 +1,5 @@
 // Creates the single admin account and default store settings once, prompting for admin details if missing. Safe to re-run.
+const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
 const User = require("../models/user.model");
 const Settings = require("../models/settings.model");
@@ -16,6 +17,9 @@ async function ensureSeed({ name = "Admin", email, password } = {}) {
     }
     if (typeof password !== "string" || password.length < 8) {
       throw new Error("Admin password must be at least 8 characters");
+    }
+    if (bcrypt.truncates(password)) {
+      throw new Error("Admin password must be at most 72 bytes");
     }
 
     try {
@@ -62,7 +66,7 @@ async function main() {
       const name =
         (await prompt.ask("Admin name [Admin]: ")).trim() || "Admin";
       const email = (await prompt.ask("Admin email: ")).trim();
-      const password = await prompt.askHidden("Admin password (min 8): ");
+      const password = await prompt.askHidden("Admin password (min 8, max 72 bytes): ");
       credentials = { name, email, password };
     } finally {
       prompt.close();

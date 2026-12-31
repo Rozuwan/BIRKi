@@ -1,3 +1,4 @@
+const bcrypt = require("bcryptjs");
 const userModel = require("../models/user.model");
 
 /* data sanitization: returns a new object containing only selected information. */
@@ -30,6 +31,9 @@ const createUser = async (req, res) => {
     return res.status(400).json({
       message: "Name, email and password (min 8) are required",
     });
+  }
+  if (bcrypt.truncates(password)) {
+    return res.status(400).json({ message: "Password must be at most 72 bytes" });
   }
   if (role !== "manager" && role !== "cashier") {
     return res.status(400).json({ message: "Role must be manager or cashier" });
@@ -81,6 +85,9 @@ const resetUserPassword = async (req, res) => {
     return res
       .status(400)
       .json({ message: "Password must be at least 8 characters" });
+  }
+  if (bcrypt.truncates(password)) {
+    return res.status(400).json({ message: "Password must be at most 72 bytes" });
   }
 
   const user = await userModel.findById(req.params.id).catch(() => null);
