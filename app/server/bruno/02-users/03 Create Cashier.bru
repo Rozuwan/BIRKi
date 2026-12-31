@@ -15,13 +15,13 @@ auth:bearer {
 }
 
 script:pre-request {
-  bru.setVar("cashierEmail", "cashier." + Date.now() + "@example.com");
+  bru.setVar("cashierEmail", "cashier@gmail.com");
 }
 
 body:json {
   {
     "name": "New Cashier",
-    "email": "{{cashierEmail}}",
+    "email": "cashier@gmail.com",
     "password": "password123",
     "role": "cashier"
   }

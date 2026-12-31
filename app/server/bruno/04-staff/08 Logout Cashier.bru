@@ -1,7 +1,7 @@
 meta {
-  name: 07 Logout Manager
+  name: 08 Logout Cashier
   type: http
-  seq: 7
+  seq: 8
 }
 
 post {
@@ -11,7 +11,7 @@ post {
 }
 
 auth:bearer {
-  token: {{managerToken}}
+  token: {{cashierToken}}
 }
 
 script:post-response {
