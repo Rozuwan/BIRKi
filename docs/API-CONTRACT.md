@@ -93,8 +93,8 @@ Cost prices are hidden from cashiers in all responses.
 
 ### GET /api/products
 Access: Any active user
-Query: search/filter per screen spec; exact query names OPEN unless implemented elsewhere.
-Success: 200 active products; cashier responses omit `costPrice`
+Query: `search` (name/SKU, case-insensitive), `category` (category id), `includeInactive` (`true`, Manager+ only; cashiers always get active products).
+Success: 200 product list; default active only; cashier responses omit `costPrice`
 
 ### GET /api/products/:id
 Access: Any active user
@@ -133,11 +133,12 @@ Access: Manager+ for all routes.
 
 ### GET /api/inventory
 Description: stock list with counts/status.
-Success: 200 inventory products
+Query: `search` (name/SKU, case-insensitive), `status` (`out` | `low` | `in`).
+Success: 200 `{ counts: { total, out, low, inStock }, products: [...] }`; Manager+ see `costPrice`
 
 ### GET /api/inventory/:productId/movements
 Description: per-product stock movement history.
-Success: 200 movements
+Success: 200 movements sorted newest first
 
 ### POST /api/inventory/:productId/movements
 Description: stock in or out with reason; stock update and movement in one transaction. Stock never negative. Request `type` is `in` or `out`, stored as `manual_in` or `manual_out`. Idempotent by `clientRequestId`: same user + product + type + quantity + reason returns the saved result with 200; new movement returns 201; mismatch or different user returns 409.
@@ -149,8 +150,9 @@ Errors: 400 invalid quantity/reason or missing clientRequestId; 404 product; 409
 
 ### GET /api/customers
 Access: Any active user
-Description: search/list active customers.
-Success: 200 customers
+Description: list customers.
+Query: `search` matches fullName or phone (case-insensitive substring).
+Success: 200 customer array
 
 ### POST /api/customers
 Access: Any active user
@@ -166,15 +168,15 @@ Errors: 404 not found
 ### GET /api/customers/:id/bills
 Access: Any active user
 Description: purchase history for customer; excludes cancelled. Cashier sees own bills only. Cost prices hidden from cashier.
-Success: 200 completed bills scoped by role
+Success: 200 array of completed bills scoped by role
 
 ## Bills
 
 ### GET /api/bills
 Access: Any active user; cashier own only
 Description: paginated completed bill history; excludes cancelled. Cost prices hidden from cashiers.
-Success: 200 paginated bills
-OPEN: exact pagination query/response fields.
+Query: `page` (default 1), `limit` (default 20, max 100)
+Success: 200 `{ bills, page, limit, total, totalPages }`; cashier responses omit cost prices
 
 ### POST /api/bills
 Access: Any active user
@@ -190,7 +192,7 @@ Request:
   "cashPaid": 50000
 }
 ```
-Success: 201/200 saved bill with calculated totals, cashDue, change, points and store snapshot; cashier response omits cost prices.
+Success: 201 new bill, 200 replay of same cashier completed bill, with calculated totals, cashDue, change, points and store snapshot; cashier response omits cost prices.
 Errors: 400 validation/missing/inactive product/insufficient stock/points; 409 clientRequestId conflict or cancelled bill; transaction failure rolled back.
 
 ### GET /api/bills/:id
@@ -202,36 +204,34 @@ Errors: 404 not found, cancelled bill, or not allowed
 Access: Own bill
 Description: set lockedAt once on own completed bill. Repeats no-op; cancelled bill no-op; non-own rejected.
 Request: none
-Success: 200 bill/lock result
-Errors: 404/403 not own; 409 invalid state
+Success: 200 bill (lockedAt set once; repeat or cancelled bill returns bill unchanged)
+Errors: 404 missing; 403 not own; 409 invalid state
 
 ### POST /api/bills/:id/cancel
 Access: Own bill
 Description: cancel own latest bill (highest billNumber of any status), completed and unlocked; one transaction restores stock (even inactive products), logs cancel movements, reverses points (reject if balance goes below 0), marks cancelled. Refund is cashDue. Already cancelled returns success unchanged.
 Request: none
-Success: 200 cancelled bill / success result
-Errors: 404/403 not own; 409 not latest, locked, or race lost
+Success: 200 cancelled bill (already cancelled returns bill unchanged)
+Errors: 404 missing; 403 not own; 409 not latest, locked, or race lost
 
 ## Dashboard
 
 ### GET /api/dashboard
 Access: Any active user, role-scoped
 Description: Cashier sees own data; Manager/Admin see all. Returns today/month sales + bill counts, low stock (Manager/Admin), recent bills, paginated history.
-Success: 200 dashboard object
-OPEN: exact response field names and pagination params.
+Query: `page` (default 1), `limit` (default 20, max 100) for history.
+Success: 200 `{ today: { sales, billCount }, month: { sales, billCount }, lowStock: [product], recentBills: [bill], history: { bills, page, limit, total, totalPages } }`. `lowStock` is omitted for cashiers and lists active products with `stock <= lowStockThreshold` for Manager/Admin. `recentBills` is the latest 5 completed bills. History and bills are role-scoped, exclude cancelled, and cashier responses omit cost prices.
 
 ## Reports
 Access: Manager+.
 
 ### GET /api/reports/daily?date=YYYY-MM-DD
 Description: Nepal day report on completed bills; excludes cancelled.
-Success: 200 `{ date, sales, billCount, itemsSold, profit, bills }`
-OPEN: exact field names.
+Success: 200 `{ date, sales, billCount, itemsSold, profit, bills }`, where `bills` are completed bills in that Nepal day.
 
 ### GET /api/reports/monthly?year=&month=
 Description: Nepal month summary, per-day totals, top products; completed bills only.
-Success: 200 summary + daily totals + top products
-OPEN: exact field names.
+Success: 200 `{ year, month, summary: { sales, billCount, itemsSold, profit }, daily: [{ date, sales, billCount, itemsSold, profit }], topProducts: [{ productId, name, sku, quantitySold, sales, profit }] }`
 
 ## Settings
 
