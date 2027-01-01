@@ -45,12 +45,13 @@ Backend first, then client UI (plan 11). Implemented:
 - Admin-only users API: `GET /api/users` (safe user list with `isActive`), `POST /api/users` (creates manager/cashier only; 409 duplicate email), `PATCH /api/users/:id/status` (deactivate bumps `tokenVersion`), `PATCH /api/users/:id/password` (8-72 UTF-8 bytes, bumps `tokenVersion`); admin target returns 409.
 - Startup rejects missing, placeholder or under-32-byte `JWT_SECRET`. Password creation/reset rejects values bcrypt would truncate (>72 UTF-8 bytes). Unknown-email logins still perform one cost-12 bcrypt comparison. `TRUST_PROXY` configures Express trust proxy; default is `loopback`.
 - Settings API: admin-only `GET /api/settings` (creates default `store` document if absent) and `PUT /api/settings`, updates whitelisted `storeName`, `address`, `phone`, `email`, `receiptSettings.footerMessage` (trimmed; invalid/empty body 400).
+- Catalog API: `Category`, `Product`, `StockMovement` models. Categories `GET/POST/PUT/DELETE /api/categories` (Manager+ writes, unique name, soft deactivate blocked while active products exist); products `GET/POST/PUT/DELETE /api/products` (Manager+ writes, unique uppercase SKU, non-negative integer paisa, inactive category rejected, opening stock + `opening` StockMovement in one transaction, stock ignored on edit, soft deactivate); cashier responses omit `costPrice` and inactive products. Product image upload not implemented yet.
 - `npm run seed` creates one admin from hidden-password prompts and default settings once; safe to re-run. `npm run reset-admin` prompts hidden for a new password and bumps `tokenVersion`.
 - Tests in `app/server/test/auth.test.js`, `users.test.js`, `settings.test.js` and `seed.test.js` run with `npm test`.
 
 Planned / not yet implemented:
 - Fail-fast validation of remaining env vars, health route, `Model.init()` before listening, helmet and restricted CORS.
-- Remaining backend: catalog/images, inventory, customers/points, billing, lock/cancel, dashboard/reports APIs and their tests.
+- Remaining backend: product image upload, inventory, customers/points, billing, lock/cancel, dashboard/reports APIs and their tests.
 - Client UI (after backend): setup, auth shell, all screens, PDF, production build with expected checks.
 
 ## Client
