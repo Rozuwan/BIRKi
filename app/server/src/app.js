@@ -3,9 +3,12 @@ const express = require("express");
 const authRoutes = require("./routes/auth.route");
 const usersRoutes = require("./routes/users.route");
 const settingsRoutes = require("./routes/settings.route");
+const categoriesRoutes = require("./routes/categories.route");
+const productsRoutes = require("./routes/products.route");
 
 const app = express();
 
+// Configure trusted proxies so Express can identify the client's real IP address for rate limiting.
 const trustProxy = process.env.TRUST_PROXY?.trim();
 if (trustProxy) {
   app.set(
@@ -20,9 +23,18 @@ app.use(express.json());
 
 // default auth route
 app.use("/api/auth", authRoutes);
+
 // users route
 app.use("/api/users", usersRoutes);
+
+// settings route
 app.use("/api/settings", settingsRoutes);
+
+// categories route
+app.use("/api/categories", categoriesRoutes);
+
+// products route
+app.use("/api/products", productsRoutes);
 
 // Error handling => unknown routes
 app.use((req, res) => {
