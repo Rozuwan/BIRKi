@@ -1,0 +1,28 @@
+meta {
+  name: 20 Me After Logout Admin
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("adminToken")) throw new Error("Missing adminToken; run 01 Login Admin first");
+}
+
+script:post-response {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("logged out token rejected", function () {
+    expect(res.body.message).to.equal("Invalid or expired token");
+  });
+}

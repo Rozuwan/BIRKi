@@ -1,0 +1,32 @@
+meta {
+  name: 06 Me Admin
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("adminToken")) throw new Error("Missing adminToken; run 01 Login Admin first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("returns admin user", function () {
+    expect(res.body.email).to.equal(bru.getEnvVar("adminEmail").trim().toLowerCase());
+    expect(res.body.role).to.equal("admin");
+  });
+  test("hides passwordHash", function () {
+    expect(res.body).to.not.have.property("passwordHash");
+  });
+}

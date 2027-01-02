@@ -1,0 +1,37 @@
+meta {
+  name: 18 Login Manager Again
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{managerEmail}}",
+    "password": "{{managerPassword}}"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerEmail") || !bru.getVar("managerPassword")) throw new Error("Missing manager credentials; run 01 Login Admin first");
+  bru.setVar("managerToken", "");
+}
+
+script:post-response {
+  if (res.status === 200 && res.body && typeof res.body.token === "string") {
+    bru.setVar("managerToken", res.body.token);
+  }
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("returns fresh manager token", function () {
+    expect(res.body.token).to.be.a("string");
+    expect(res.body.user.role).to.equal("manager");
+    expect(res.body.user.email).to.equal(bru.getVar("managerEmail"));
+  });
+}

@@ -1,0 +1,28 @@
+meta {
+  name: 16 Logout Manager
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/api/auth/logout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 04 Login Manager first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("logout message", function () {
+    expect(res.body.message).to.equal("Logged out");
+  });
+}

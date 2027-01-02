@@ -1,0 +1,28 @@
+meta {
+  name: 19 Logout Admin
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/api/auth/logout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("adminToken")) throw new Error("Missing adminToken; run 01 Login Admin first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("logout message", function () {
+    expect(res.body.message).to.equal("Logged out");
+  });
+}
