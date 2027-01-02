@@ -1,0 +1,34 @@
+meta {
+  name: 12 Cashier Cannot Update Settings
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{baseUrl}}/api/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+body:json {
+  {
+    "storeName": "Hacked"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("cashierToken")) throw new Error("Missing cashierToken; run 01-setup first");
+}
+
+script:post-response {
+  test("status 403", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("forbidden message", function () {
+    expect(res.body.message).to.equal("Forbidden");
+  });
+}

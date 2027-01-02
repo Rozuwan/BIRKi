@@ -1,0 +1,36 @@
+meta {
+  name: 03 Update Settings Partial
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "address": "Pokhara"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("adminToken")) throw new Error("Missing adminToken; run 01-setup first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("partial update keeps other fields", function () {
+    expect(res.body.address).to.equal("Pokhara");
+    expect(res.body.storeName).to.equal("BIRKi Store");
+    expect(res.body.receiptSettings.footerMessage).to.equal("Thank you for shopping");
+  });
+}

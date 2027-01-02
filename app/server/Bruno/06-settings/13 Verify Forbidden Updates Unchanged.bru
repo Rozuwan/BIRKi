@@ -1,0 +1,29 @@
+meta {
+  name: 13 Verify Forbidden Updates Unchanged
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/settings
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("adminToken")) throw new Error("Missing adminToken; run 01-setup first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("forbidden updates leave settings unchanged", function () {
+    expect(res.body.storeName).to.equal("BIRKi Store");
+    expect(res.body.address).to.equal("Pokhara");
+  });
+}
