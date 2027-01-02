@@ -1,0 +1,28 @@
+meta {
+  name: 26 Old Cashier Token Rejected
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("cashierToken")) throw new Error("Missing cashierToken; run 05-users/19 Login Cashier After Reactivate first");
+}
+
+script:post-response {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("old cashier token invalidated", function () {
+    expect(res.body.message).to.equal("Invalid or expired token");
+  });
+}

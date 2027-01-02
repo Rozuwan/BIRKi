@@ -1,0 +1,38 @@
+meta {
+  name: 06 Create Duplicate Email
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/users
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "name": "Duplicate Cashier",
+    "email": "{{cashierEmail}}",
+    "password": "password123",
+    "role": "cashier"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("adminToken")) throw new Error("Missing adminToken; run 01-setup first");
+  if (!bru.getVar("cashierEmail")) throw new Error("Missing cashierEmail; run 01-setup first");
+}
+
+script:post-response {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("duplicate message", function () {
+    expect(res.body.message).to.equal("Email already exists");
+  });
+}

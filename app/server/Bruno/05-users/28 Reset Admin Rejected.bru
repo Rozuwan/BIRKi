@@ -1,0 +1,35 @@
+meta {
+  name: 28 Reset Admin Rejected
+  type: http
+  seq: 28
+}
+
+patch {
+  url: {{baseUrl}}/api/users/{{adminId}}/password
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "password": "newpassword123"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("adminToken")) throw new Error("Missing adminToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("adminId") || "")) throw new Error("Missing or invalid adminId; run 05-users/01 List Created Users first");
+}
+
+script:post-response {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("admin protected", function () {
+    expect(res.body.message).to.equal("Admin password cannot be reset through API");
+  });
+}

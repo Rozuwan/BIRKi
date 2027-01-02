@@ -1,0 +1,28 @@
+meta {
+  name: 23 Old Manager Token Rejected
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+}
+
+script:post-response {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("old manager token invalidated", function () {
+    expect(res.body.message).to.equal("Invalid or expired token");
+  });
+}

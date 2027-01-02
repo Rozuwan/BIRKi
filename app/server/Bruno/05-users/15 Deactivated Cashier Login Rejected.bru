@@ -1,0 +1,31 @@
+meta {
+  name: 15 Deactivated Cashier Login Rejected
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{cashierEmail}}",
+    "password": "{{cashierPassword}}"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("cashierEmail") || !bru.getVar("cashierPassword")) throw new Error("Missing cashier credentials; run 01-setup first");
+}
+
+script:post-response {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("generic login error", function () {
+    expect(res.body.message).to.equal("Invalid email or password");
+  });
+}

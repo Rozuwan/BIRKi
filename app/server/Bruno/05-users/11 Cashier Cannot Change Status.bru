@@ -1,0 +1,35 @@
+meta {
+  name: 11 Cashier Cannot Change Status
+  type: http
+  seq: 11
+}
+
+patch {
+  url: {{baseUrl}}/api/users/{{managerId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+body:json {
+  {
+    "isActive": false
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("cashierToken")) throw new Error("Missing cashierToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("managerId") || "")) throw new Error("Missing or invalid managerId; run 01-setup first");
+}
+
+script:post-response {
+  test("status 403", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("forbidden message", function () {
+    expect(res.body.message).to.equal("Forbidden");
+  });
+}

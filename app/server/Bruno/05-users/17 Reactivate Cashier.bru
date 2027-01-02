@@ -1,0 +1,35 @@
+meta {
+  name: 17 Reactivate Cashier
+  type: http
+  seq: 17
+}
+
+patch {
+  url: {{baseUrl}}/api/users/{{cashierId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "isActive": true
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("adminToken")) throw new Error("Missing adminToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("cashierId") || "")) throw new Error("Missing or invalid cashierId; run 01-setup first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("user reactivated", function () {
+    expect(res.body.isActive).to.equal(true);
+  });
+}
