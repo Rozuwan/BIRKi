@@ -7,6 +7,8 @@ const {
 
 const router = express.Router();
 
+// Ensure only authenticated admin can access setting routes.
+
 router.use(authenticate, requireRole("admin"));
 
 router.get("/", getSettings);

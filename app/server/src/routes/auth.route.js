@@ -7,11 +7,13 @@ const router = express.Router();
 
 // shortcut: in-memory limiter resets on restart and is per process; use a shared store when scaling.
 
-// 10 failed logins / 15 min per IP and per account
 const rateLimitMessage = {
   message: "Too many login attempts, try again later",
 };
 
+// 10 failed logins / 15 min per IP and per account
+
+/* // Limits failed login attempts per client IP */
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -21,6 +23,7 @@ const loginLimiter = rateLimit({
   message: rateLimitMessage,
 });
 
+// Limits failed login attempts per email account
 const loginAccountLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,

@@ -4,4 +4,4 @@ dist/
 .env.*
 !.env.example
 # local Bruno environment with real admin credentials
-app/server/bruno/environments/Local.bru
+app/server/Bruno/environments/Local.bru

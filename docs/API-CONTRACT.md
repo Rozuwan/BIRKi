@@ -121,12 +121,9 @@ Description: deactivate product (no hard delete).
 Success: 200 deactivated product
 Errors: 404 not found
 
-### POST /api/products/:id/image
-Access: Manager+
-Description: upload image.
-Request: multipart file, max 2 MB, JPEG/PNG/WebP verified by actual bytes.
-Success: 200 product with `imageUrl`, `imageFileId`
-Errors: 400 invalid file/size; 404 not found
+### POST /api/products/:id/image (planned, not implemented)
+Status: Deferred. No image-upload route exists yet; do not call this endpoint.
+Planned contract: Manager+ multipart upload, max 2 MB, JPEG/PNG/WebP verified by actual bytes, returning product with `imageUrl` and `imageFileId`.
 
 ## Inventory
 Access: Manager+ for all routes.
