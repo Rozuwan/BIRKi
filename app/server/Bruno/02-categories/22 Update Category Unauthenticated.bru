@@ -1,0 +1,26 @@
+meta {
+  name: 22 Update Category Unauthenticated
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{baseUrl}}/api/categories/507f1f77bcf86cd799439011
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Unauth-Category"
+  }
+}
+
+script:post-response {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Authentication required");
+  });
+}

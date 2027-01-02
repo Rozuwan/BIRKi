@@ -1,0 +1,36 @@
+meta {
+  name: 07 Update Category Cashier Forbidden
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/api/categories/{{categoryId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+body:json {
+  {
+    "name": "Nope-{{runId}}"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("cashierToken")) throw new Error("Missing cashierToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("categoryId") || "")) throw new Error("Missing or invalid categoryId; run 02-categories first");
+}
+
+script:post-response {
+  test("status 403", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Forbidden");
+  });
+}

@@ -1,0 +1,35 @@
+meta {
+  name: 11 Create Category Duplicate Name
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/categories
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "name": "  {{categoryName}}  "
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("categoryName")) throw new Error("Missing categoryName; run 02-categories first");
+}
+
+script:post-response {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Category name already exists");
+  });
+}

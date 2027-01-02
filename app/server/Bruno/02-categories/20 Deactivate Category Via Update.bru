@@ -1,0 +1,36 @@
+meta {
+  name: 20 Deactivate Category Via Update
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{baseUrl}}/api/categories/{{adminCategoryId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "isActive": false
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("adminToken")) throw new Error("Missing adminToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("adminCategoryId") || "")) throw new Error("Missing or invalid adminCategoryId; run 02-categories first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("deactivates category with isActive false", function () {
+    expect(res.body.id).to.equal(bru.getVar("adminCategoryId"));
+    expect(res.body.isActive).to.equal(false);
+  });
+}

@@ -1,0 +1,20 @@
+meta {
+  name: 23 Delete Category Unauthenticated
+  type: http
+  seq: 23
+}
+
+delete {
+  url: {{baseUrl}}/api/categories/507f1f77bcf86cd799439011
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Authentication required");
+  });
+}

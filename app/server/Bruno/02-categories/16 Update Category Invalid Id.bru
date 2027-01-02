@@ -1,0 +1,34 @@
+meta {
+  name: 16 Update Category Invalid Id
+  type: http
+  seq: 16
+}
+
+put {
+  url: {{baseUrl}}/api/categories/not-an-id
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "name": "Ignored-{{runId}}"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+}
+
+script:post-response {
+  test("status 404", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Category not found");
+  });
+}

@@ -1,0 +1,43 @@
+meta {
+  name: 15 Update Category Name
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{baseUrl}}/api/categories/{{categoryId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "name": "Renamed-{{runId}}"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("categoryId") || "")) throw new Error("Missing or invalid categoryId; run 02-categories first");
+  bru.setVar("categoryName", "");
+}
+
+script:post-response {
+  if (res.status === 200 && res.body && typeof res.body.name === "string") {
+    bru.setVar("categoryName", res.body.name);
+  }
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("renames category", function () {
+    expect(res.body).to.have.all.keys("id", "name", "isActive");
+    expect(res.body.id).to.equal(bru.getVar("categoryId"));
+    expect(res.body.name).to.equal("Renamed-" + bru.getVar("runId"));
+    expect(res.body.isActive).to.equal(true);
+  });
+}

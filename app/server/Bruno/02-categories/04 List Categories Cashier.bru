@@ -1,0 +1,40 @@
+meta {
+  name: 04 List Categories Cashier
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/categories
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("cashierToken")) throw new Error("Missing cashierToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("categoryId") || "")) throw new Error("Missing or invalid categoryId; run 02-categories first");
+  if (!bru.getVar("categoryName")) throw new Error("Missing categoryName; run 02-categories first");
+}
+
+script:post-response {
+  const categories = Array.isArray(res.body) ? res.body : [];
+  const created = categories.find((category) => category.id === bru.getVar("categoryId"));
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("returns sanitized category array", function () {
+    expect(res.body).to.be.an("array");
+    for (const category of categories) {
+      expect(category).to.have.all.keys("id", "name", "isActive");
+    }
+  });
+  test("includes created category", function () {
+    expect(created).to.be.an("object");
+    expect(created.name).to.equal(bru.getVar("categoryName"));
+    expect(created.isActive).to.equal(true);
+  });
+}

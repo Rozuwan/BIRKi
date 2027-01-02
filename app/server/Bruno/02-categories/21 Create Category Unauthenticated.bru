@@ -1,0 +1,26 @@
+meta {
+  name: 21 Create Category Unauthenticated
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/api/categories
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Unauth-Category"
+  }
+}
+
+script:post-response {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Authentication required");
+  });
+}
