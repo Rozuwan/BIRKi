@@ -1,0 +1,40 @@
+meta {
+  name: 07 Admin Detail Shows Cost Price
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/products/{{productBId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("adminToken")) throw new Error("Missing adminToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productBId") || "")) throw new Error("Missing or invalid productBId; run 03-products first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("category2Id") || "")) throw new Error("Missing or invalid category2Id; run 02-categories first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("admin detail returns complete response with costPrice", function () {
+    expect(res.body).to.have.all.keys("id", "name", "sku", "category", "costPrice", "sellingPrice", "stock", "lowStockThreshold", "isActive");
+    expect(res.body.id).to.equal(bru.getVar("productBId"));
+    expect(res.body.name).to.equal("Gadget-" + bru.getVar("runId"));
+    expect(res.body.sku).to.equal("SKU-" + bru.getVar("runId").toUpperCase() + "-B");
+    expect(res.body.category).to.equal(bru.getVar("category2Id"));
+    expect(res.body.costPrice).to.equal(3000);
+    expect(res.body.sellingPrice).to.equal(4000);
+    expect(res.body.stock).to.equal(0);
+    expect(res.body.lowStockThreshold).to.equal(10);
+    expect(res.body.isActive).to.equal(true);
+  });
+}

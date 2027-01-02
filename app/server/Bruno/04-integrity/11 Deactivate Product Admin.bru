@@ -1,0 +1,30 @@
+meta {
+  name: 11 Deactivate Product Admin
+  type: http
+  seq: 11
+}
+
+delete {
+  url: {{baseUrl}}/api/products/{{productBId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("adminToken")) throw new Error("Missing adminToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productBId") || "")) throw new Error("Missing or invalid productBId; run 03-products first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("admin can deactivate product", function () {
+    expect(res.body.id).to.equal(bru.getVar("productBId"));
+    expect(res.body.isActive).to.equal(false);
+  });
+}

@@ -1,0 +1,40 @@
+meta {
+  name: 02 Cashier Detail Hides Cost Price
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/products/{{productBId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("cashierToken")) throw new Error("Missing cashierToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productBId") || "")) throw new Error("Missing or invalid productBId; run 03-products first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("category2Id") || "")) throw new Error("Missing or invalid category2Id; run 02-categories first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("cashier detail returns complete response without costPrice", function () {
+    expect(res.body).to.have.all.keys("id", "name", "sku", "category", "sellingPrice", "stock", "lowStockThreshold", "isActive");
+    expect(res.body.id).to.equal(bru.getVar("productBId"));
+    expect(res.body.name).to.equal("Gadget-" + bru.getVar("runId"));
+    expect(res.body.sku).to.equal("SKU-" + bru.getVar("runId").toUpperCase() + "-B");
+    expect(res.body.category).to.equal(bru.getVar("category2Id"));
+    expect(res.body.sellingPrice).to.equal(4000);
+    expect(res.body.stock).to.equal(0);
+    expect(res.body.lowStockThreshold).to.equal(10);
+    expect(res.body.isActive).to.equal(true);
+    expect(res.body).to.not.have.property("costPrice");
+  });
+}

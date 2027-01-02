@@ -1,0 +1,38 @@
+meta {
+  name: 15 Manager Default List Excludes Inactive Products
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/products
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productBId") || "")) throw new Error("Missing or invalid productBId; run 03-products first");
+}
+
+script:post-response {
+  const products = Array.isArray(res.body) ? res.body : [];
+  const inactiveA = products.find((product) => product.id === bru.getVar("productAId"));
+  const inactiveB = products.find((product) => product.id === bru.getVar("productBId"));
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("manager default list excludes inactive products", function () {
+    expect(res.body).to.be.an("array");
+    expect(inactiveA).to.equal(undefined);
+    expect(inactiveB).to.equal(undefined);
+    for (const product of products) {
+      expect(product.isActive).to.equal(true);
+    }
+  });
+}

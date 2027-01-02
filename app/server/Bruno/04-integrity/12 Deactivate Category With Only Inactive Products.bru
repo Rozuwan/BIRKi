@@ -1,0 +1,30 @@
+meta {
+  name: 12 Deactivate Category With Only Inactive Products
+  type: http
+  seq: 12
+}
+
+delete {
+  url: {{baseUrl}}/api/categories/{{category2Id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("category2Id") || "")) throw new Error("Missing or invalid category2Id; run 02-categories first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("category deactivates once products are inactive", function () {
+    expect(res.body.id).to.equal(bru.getVar("category2Id"));
+    expect(res.body.isActive).to.equal(false);
+  });
+}

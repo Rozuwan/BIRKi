@@ -1,0 +1,38 @@
+meta {
+  name: 05 Manager Include Inactive Shows Cost Price
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/products?includeInactive=true
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productBId") || "")) throw new Error("Missing or invalid productBId; run 03-products first");
+}
+
+script:post-response {
+  const products = Array.isArray(res.body) ? res.body : [];
+  const inactiveA = products.find((product) => product.id === bru.getVar("productAId"));
+  const activeB = products.find((product) => product.id === bru.getVar("productBId"));
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("manager sees inactive products with costPrice", function () {
+    expect(inactiveA).to.be.an("object");
+    expect(inactiveA.isActive).to.equal(false);
+    expect(inactiveA.costPrice).to.equal(4700);
+    expect(inactiveA.stock).to.equal(7);
+    expect(activeB).to.be.an("object");
+    expect(activeB.costPrice).to.equal(3000);
+  });
+}

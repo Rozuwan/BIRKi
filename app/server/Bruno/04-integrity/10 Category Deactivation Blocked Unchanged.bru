@@ -1,0 +1,34 @@
+meta {
+  name: 10 Category Deactivation Blocked Unchanged
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/categories
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("category2Id") || "")) throw new Error("Missing or invalid category2Id; run 02-categories first");
+}
+
+script:post-response {
+  const categories = Array.isArray(res.body) ? res.body : [];
+  const second = categories.find((category) => category.id === bru.getVar("category2Id"));
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("blocked category deactivation leaves category unchanged", function () {
+    expect(second).to.be.an("object");
+    expect(second.name).to.equal("Second-" + bru.getVar("runId"));
+    expect(second.isActive).to.equal(true);
+  });
+}

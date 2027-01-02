@@ -1,0 +1,44 @@
+meta {
+  name: 03 Manager Inactive Product Detail
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/products/{{productAId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!bru.getVar("productASku")) throw new Error("Missing productASku; run 03-products update first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("category2Id") || "")) throw new Error("Missing or invalid category2Id; run 02-categories first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("manager confirms inactive product and persisted editable fields", function () {
+    expect(res.body).to.have.all.keys("id", "name", "sku", "category", "costPrice", "sellingPrice", "stock", "lowStockThreshold", "imageUrl", "imageFileId", "isActive");
+    expect(res.body.id).to.equal(bru.getVar("productAId"));
+    expect(res.body.name).to.equal("Updated-" + bru.getVar("runId"));
+    expect(res.body.sku).to.equal(bru.getVar("productASku"));
+    expect(res.body.sku).to.equal("SKU-" + bru.getVar("runId").toUpperCase() + "-A2");
+    expect(res.body.category).to.equal(bru.getVar("category2Id"));
+    expect(res.body.costPrice).to.equal(4700);
+    expect(res.body.sellingPrice).to.equal(5500);
+    expect(res.body.stock).to.equal(7);
+    expect(res.body.lowStockThreshold).to.equal(5);
+    expect(res.body.imageUrl).to.equal("https://example.com/updated.png");
+    expect(res.body.imageFileId).to.equal("file-" + bru.getVar("runId") + "-updated");
+    expect(res.body.isActive).to.equal(false);
+  });
+}

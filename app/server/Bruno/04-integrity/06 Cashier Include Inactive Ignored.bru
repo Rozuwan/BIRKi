@@ -1,0 +1,38 @@
+meta {
+  name: 06 Cashier Include Inactive Ignored
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/products?includeInactive=true
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("cashierToken")) throw new Error("Missing cashierToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productBId") || "")) throw new Error("Missing or invalid productBId; run 03-products first");
+}
+
+script:post-response {
+  const products = Array.isArray(res.body) ? res.body : [];
+  const inactiveA = products.find((product) => product.id === bru.getVar("productAId"));
+  const activeB = products.find((product) => product.id === bru.getVar("productBId"));
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("cashier cannot include inactive products or costPrice", function () {
+    expect(inactiveA).to.equal(undefined);
+    expect(activeB).to.be.an("object");
+    for (const product of products) {
+      expect(product).to.not.have.property("costPrice");
+      expect(product.isActive).to.equal(true);
+    }
+  });
+}

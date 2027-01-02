@@ -1,0 +1,45 @@
+meta {
+  name: 14 Inactive Categories Visible In List
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/categories
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("cashierToken")) throw new Error("Missing cashierToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!bru.getVar("categoryName")) throw new Error("Missing categoryName; run 02-categories rename first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("categoryId") || "")) throw new Error("Missing or invalid categoryId; run 02-categories first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("category2Id") || "")) throw new Error("Missing or invalid category2Id; run 02-categories first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("adminCategoryId") || "")) throw new Error("Missing or invalid adminCategoryId; run 02-categories first");
+}
+
+script:post-response {
+  const categories = Array.isArray(res.body) ? res.body : [];
+  const main = categories.find((category) => category.id === bru.getVar("categoryId"));
+  const second = categories.find((category) => category.id === bru.getVar("category2Id"));
+  const inactive = categories.find((category) => category.id === bru.getVar("adminCategoryId"));
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("lists active and inactive categories with persisted rename", function () {
+    expect(res.body).to.be.an("array");
+    expect(main).to.be.an("object");
+    expect(main.name).to.equal(bru.getVar("categoryName"));
+    expect(main.name).to.equal("Renamed-" + bru.getVar("runId"));
+    expect(main.isActive).to.equal(true);
+    expect(second).to.be.an("object");
+    expect(second.isActive).to.equal(false);
+    expect(inactive).to.be.an("object");
+    expect(inactive.isActive).to.equal(false);
+  });
+}
