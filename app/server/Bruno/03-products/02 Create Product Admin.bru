@@ -1,0 +1,54 @@
+meta {
+  name: 02 Create Product Admin
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/products
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "name": "Gadget-{{runId}}",
+    "sku": "SKU-{{runId}}-B",
+    "category": "{{category2Id}}",
+    "costPrice": 3000,
+    "sellingPrice": 4000
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("adminToken")) throw new Error("Missing adminToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("category2Id") || "")) throw new Error("Missing or invalid category2Id; run 02-categories first");
+  bru.setVar("productBId", "");
+  bru.setVar("productBSku", "");
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && typeof res.body.id === "string" && typeof res.body.sku === "string") {
+    bru.setVar("productBId", res.body.id);
+    bru.setVar("productBSku", res.body.sku);
+  }
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("creates product with defaults", function () {
+    expect(res.body.id).to.be.a("string");
+    expect(res.body.name).to.equal("Gadget-" + bru.getVar("runId"));
+    expect(res.body.sku).to.equal("SKU-" + bru.getVar("runId").toUpperCase() + "-B");
+    expect(res.body.category).to.equal(bru.getVar("category2Id"));
+    expect(res.body.costPrice).to.equal(3000);
+    expect(res.body.sellingPrice).to.equal(4000);
+    expect(res.body.stock).to.equal(0);
+    expect(res.body.lowStockThreshold).to.equal(10);
+    expect(res.body.isActive).to.equal(true);
+  });
+}

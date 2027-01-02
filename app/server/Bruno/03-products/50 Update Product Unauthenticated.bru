@@ -1,0 +1,26 @@
+meta {
+  name: 50 Update Product Unauthenticated
+  type: http
+  seq: 50
+}
+
+put {
+  url: {{baseUrl}}/api/products/507f1f77bcf86cd799439011
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Unauth-Product"
+  }
+}
+
+script:post-response {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Authentication required");
+  });
+}

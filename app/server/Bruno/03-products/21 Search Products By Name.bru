@@ -1,0 +1,33 @@
+meta {
+  name: 21 Search Products By Name
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/api/products?search=widget-{{runId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("cashierToken")) throw new Error("Missing cashierToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("finds product by name case-insensitively", function () {
+    expect(res.body).to.be.an("array");
+    expect(res.body).to.have.lengthOf(1);
+    expect(res.body[0].id).to.equal(bru.getVar("productAId"));
+    expect(res.body[0]).to.not.have.property("costPrice");
+  });
+}

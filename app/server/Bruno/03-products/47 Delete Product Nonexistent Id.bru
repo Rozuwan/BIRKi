@@ -1,0 +1,28 @@
+meta {
+  name: 47 Delete Product Nonexistent Id
+  type: http
+  seq: 47
+}
+
+delete {
+  url: {{baseUrl}}/api/products/507f1f77bcf86cd799439011
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+}
+
+script:post-response {
+  test("status 404", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Product not found");
+  });
+}

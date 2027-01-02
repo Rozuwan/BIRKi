@@ -1,0 +1,24 @@
+meta {
+  name: 53 List Products Malformed Authorization Header
+  type: http
+  seq: 53
+}
+
+get {
+  url: {{baseUrl}}/api/products
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Token not-a-valid-token
+}
+
+script:post-response {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Authentication required");
+  });
+}

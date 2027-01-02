@@ -1,0 +1,40 @@
+meta {
+  name: 39 Create Product Invalid Selling Price
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{baseUrl}}/api/products
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "name": "Bad-Selling-{{runId}}",
+    "sku": "BAD-SELLING-{{runId}}",
+    "category": "{{categoryId}}",
+    "costPrice": 1,
+    "sellingPrice": 1.5
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("categoryId") || "")) throw new Error("Missing or invalid categoryId; run 02-categories first");
+}
+
+script:post-response {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("costPrice and sellingPrice must be non-negative integers");
+  });
+}

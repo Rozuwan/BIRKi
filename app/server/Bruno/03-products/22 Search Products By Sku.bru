@@ -1,0 +1,33 @@
+meta {
+  name: 22 Search Products By Sku
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseUrl}}/api/products?search=sku-{{runId}}-a
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("finds product by sku case-insensitively", function () {
+    expect(res.body).to.be.an("array");
+    expect(res.body).to.have.lengthOf(1);
+    expect(res.body[0].id).to.equal(bru.getVar("productAId"));
+    expect(res.body[0].costPrice).to.equal(4500);
+  });
+}

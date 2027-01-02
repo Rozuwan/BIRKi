@@ -1,0 +1,41 @@
+meta {
+  name: 17 Create Product Invalid Image File Id
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/api/products
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "name": "Bad-ImageFile-{{runId}}",
+    "sku": "BAD-IMAGEFILE-{{runId}}",
+    "category": "{{categoryId}}",
+    "costPrice": 1,
+    "sellingPrice": 2,
+    "imageFileId": 123
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("categoryId") || "")) throw new Error("Missing or invalid categoryId; run 02-categories first");
+}
+
+script:post-response {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("imageFileId must be a string");
+  });
+}

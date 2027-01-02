@@ -1,0 +1,50 @@
+meta {
+  name: 10 Verify Cashier Product Writes Unchanged
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/products?search={{runId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("categoryId") || "")) throw new Error("Missing or invalid categoryId; run 02-categories first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productBId") || "")) throw new Error("Missing or invalid productBId; run 03-products first");
+}
+
+script:post-response {
+  const products = Array.isArray(res.body) ? res.body : [];
+  const productA = products.find((product) => product.id === bru.getVar("productAId"));
+  const productB = products.find((product) => product.id === bru.getVar("productBId"));
+  const forbiddenSku = "NOPE-" + bru.getVar("runId").toUpperCase();
+  const forbidden = products.find((product) => product.sku === forbiddenSku || product.name === "Nope-" + bru.getVar("runId"));
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("rejected Cashier writes leave products unchanged", function () {
+    expect(res.body).to.be.an("array");
+    expect(forbidden).to.equal(undefined);
+    expect(productA).to.be.an("object");
+    expect(productA.name).to.equal("Widget-" + bru.getVar("runId"));
+    expect(productA.sku).to.equal("SKU-" + bru.getVar("runId").toUpperCase() + "-A");
+    expect(productA.category).to.equal(bru.getVar("categoryId"));
+    expect(productA.costPrice).to.equal(4500);
+    expect(productA.sellingPrice).to.equal(5000);
+    expect(productA.stock).to.equal(7);
+    expect(productA.lowStockThreshold).to.equal(3);
+    expect(productA.imageUrl).to.equal("https://example.com/widget.png");
+    expect(productA.imageFileId).to.equal("file-" + bru.getVar("runId") + "-a");
+    expect(productA.isActive).to.equal(true);
+    expect(productB).to.be.an("object");
+  });
+}

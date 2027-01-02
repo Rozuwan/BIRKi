@@ -1,0 +1,39 @@
+meta {
+  name: 18 Create Product Invalid Category
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/api/products
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "name": "Bad-Category-{{runId}}",
+    "sku": "BAD-CATEGORY-{{runId}}",
+    "category": "not-an-id",
+    "costPrice": 1,
+    "sellingPrice": 2
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+}
+
+script:post-response {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Valid category is required");
+  });
+}

@@ -1,0 +1,36 @@
+meta {
+  name: 25 Update Product Duplicate Sku
+  type: http
+  seq: 25
+}
+
+put {
+  url: {{baseUrl}}/api/products/{{productAId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "sku": "{{productBSku}}"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+  if (!bru.getVar("productBSku")) throw new Error("Missing productBSku; run 03-products first");
+}
+
+script:post-response {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("SKU already exists");
+  });
+}

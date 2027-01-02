@@ -1,0 +1,34 @@
+meta {
+  name: 48 Update Product Malformed Id
+  type: http
+  seq: 48
+}
+
+put {
+  url: {{baseUrl}}/api/products/not-an-id
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "name": "Ignored"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+}
+
+script:post-response {
+  test("status 404", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Product not found");
+  });
+}

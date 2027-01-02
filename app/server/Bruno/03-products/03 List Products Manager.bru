@@ -1,0 +1,37 @@
+meta {
+  name: 03 List Products Manager
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/products
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productBId") || "")) throw new Error("Missing or invalid productBId; run 03-products first");
+}
+
+script:post-response {
+  const products = Array.isArray(res.body) ? res.body : [];
+  const productA = products.find((product) => product.id === bru.getVar("productAId"));
+  const productB = products.find((product) => product.id === bru.getVar("productBId"));
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("lists active products with cost price", function () {
+    expect(res.body).to.be.an("array");
+    expect(productA).to.be.an("object");
+    expect(productB).to.be.an("object");
+    expect(productA.costPrice).to.equal(4500);
+    expect(productB.costPrice).to.equal(3000);
+  });
+}

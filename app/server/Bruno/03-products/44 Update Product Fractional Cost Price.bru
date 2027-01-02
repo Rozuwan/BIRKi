@@ -1,0 +1,35 @@
+meta {
+  name: 44 Update Product Fractional Cost Price
+  type: http
+  seq: 44
+}
+
+put {
+  url: {{baseUrl}}/api/products/{{productBId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "costPrice": 1.5
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productBId") || "")) throw new Error("Missing or invalid productBId; run 03-products first");
+}
+
+script:post-response {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("costPrice must be a non-negative integer");
+  });
+}

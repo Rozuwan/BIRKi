@@ -1,0 +1,28 @@
+meta {
+  name: 24 Filter Products Invalid Category
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{baseUrl}}/api/products?category=not-an-id
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+}
+
+script:post-response {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Invalid category");
+  });
+}

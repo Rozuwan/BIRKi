@@ -1,0 +1,30 @@
+meta {
+  name: 49 Create Product Unauthenticated
+  type: http
+  seq: 49
+}
+
+post {
+  url: {{baseUrl}}/api/products
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Unauth-Product",
+    "sku": "UNAUTH-PRODUCT",
+    "category": "507f1f77bcf86cd799439011",
+    "costPrice": 1,
+    "sellingPrice": 2
+  }
+}
+
+script:post-response {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Authentication required");
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: 09 Delete Product Cashier Forbidden
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/api/products/{{productAId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("cashierToken")) throw new Error("Missing cashierToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+}
+
+script:post-response {
+  test("status 403", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Forbidden");
+  });
+}

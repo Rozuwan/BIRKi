@@ -1,0 +1,38 @@
+meta {
+  name: 37 Update Product Ignores Stock And IsActive
+  type: http
+  seq: 37
+}
+
+put {
+  url: {{baseUrl}}/api/products/{{productAId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "stock": 999,
+    "isActive": false
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("stock and isActive are unchanged", function () {
+    expect(res.body.stock).to.equal(7);
+    expect(res.body.isActive).to.equal(true);
+    expect(res.body.costPrice).to.equal(4700);
+  });
+}

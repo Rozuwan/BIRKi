@@ -1,0 +1,49 @@
+meta {
+  name: 40 Create Product Zero Prices
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{baseUrl}}/api/products
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "name": "Zero-Price-{{runId}}",
+    "sku": "ZERO-PRICE-{{runId}}",
+    "category": "{{categoryId}}",
+    "costPrice": 0,
+    "sellingPrice": 0,
+    "stock": 0,
+    "lowStockThreshold": 0
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("categoryId") || "")) throw new Error("Missing or invalid categoryId; run 02-categories first");
+}
+
+script:post-response {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("accepts zero price and stock boundaries", function () {
+    expect(res.body.id).to.be.a("string");
+    expect(res.body.name).to.equal("Zero-Price-" + bru.getVar("runId"));
+    expect(res.body.sku).to.equal("ZERO-PRICE-" + bru.getVar("runId").toUpperCase());
+    expect(res.body.costPrice).to.equal(0);
+    expect(res.body.sellingPrice).to.equal(0);
+    expect(res.body.stock).to.equal(0);
+    expect(res.body.lowStockThreshold).to.equal(0);
+    expect(res.body.isActive).to.equal(true);
+  });
+}

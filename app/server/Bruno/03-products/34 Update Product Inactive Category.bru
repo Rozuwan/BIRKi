@@ -1,0 +1,36 @@
+meta {
+  name: 34 Update Product Inactive Category
+  type: http
+  seq: 34
+}
+
+put {
+  url: {{baseUrl}}/api/products/{{productAId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "category": "{{adminCategoryId}}"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("adminCategoryId") || "")) throw new Error("Missing or invalid adminCategoryId; run 02-categories first");
+}
+
+script:post-response {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("Category is inactive");
+  });
+}

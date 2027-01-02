@@ -1,0 +1,43 @@
+meta {
+  name: 04 Get Product Manager
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/products/{{productAId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("productAId") || "")) throw new Error("Missing or invalid productAId; run 03-products first");
+  if (!bru.getVar("productASku")) throw new Error("Missing productASku; run 03-products first");
+}
+
+script:post-response {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("returns full product detail", function () {
+    expect(res.body).to.have.all.keys("id", "name", "sku", "category", "costPrice", "sellingPrice", "stock", "lowStockThreshold", "imageUrl", "imageFileId", "isActive");
+    expect(res.body.id).to.equal(bru.getVar("productAId"));
+    expect(res.body.name).to.equal("Widget-" + bru.getVar("runId"));
+    expect(res.body.sku).to.equal(bru.getVar("productASku"));
+    expect(res.body.sku).to.equal("SKU-" + bru.getVar("runId").toUpperCase() + "-A");
+    expect(res.body.category).to.equal(bru.getVar("categoryId"));
+    expect(res.body.costPrice).to.equal(4500);
+    expect(res.body.sellingPrice).to.equal(5000);
+    expect(res.body.stock).to.equal(7);
+    expect(res.body.lowStockThreshold).to.equal(3);
+    expect(res.body.imageUrl).to.equal("https://example.com/widget.png");
+    expect(res.body.imageFileId).to.equal("file-" + bru.getVar("runId") + "-a");
+    expect(res.body.isActive).to.equal(true);
+  });
+}

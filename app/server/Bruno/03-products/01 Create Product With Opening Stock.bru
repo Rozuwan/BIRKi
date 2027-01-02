@@ -1,0 +1,60 @@
+meta {
+  name: 01 Create Product With Opening Stock
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/products
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "name": "  Widget-{{runId}}  ",
+    "sku": "  sku-{{runId}}-a  ",
+    "category": "{{categoryId}}",
+    "costPrice": 4500,
+    "sellingPrice": 5000,
+    "stock": 7,
+    "lowStockThreshold": 3,
+    "imageUrl": "https://example.com/widget.png",
+    "imageFileId": "file-{{runId}}-a"
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("categoryId") || "")) throw new Error("Missing or invalid categoryId; run 02-categories first");
+  bru.setVar("productAId", "");
+  bru.setVar("productASku", "");
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && typeof res.body.id === "string" && typeof res.body.sku === "string") {
+    bru.setVar("productAId", res.body.id);
+    bru.setVar("productASku", res.body.sku);
+  }
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("creates product with opening stock", function () {
+    expect(res.body.id).to.be.a("string");
+    expect(res.body.name).to.equal("Widget-" + bru.getVar("runId"));
+    expect(res.body.sku).to.equal("SKU-" + bru.getVar("runId").toUpperCase() + "-A");
+    expect(res.body.category).to.equal(bru.getVar("categoryId"));
+    expect(res.body.costPrice).to.equal(4500);
+    expect(res.body.sellingPrice).to.equal(5000);
+    expect(res.body.stock).to.equal(7);
+    expect(res.body.lowStockThreshold).to.equal(3);
+    expect(res.body.imageUrl).to.equal("https://example.com/widget.png");
+    expect(res.body.imageFileId).to.equal("file-" + bru.getVar("runId") + "-a");
+    expect(res.body.isActive).to.equal(true);
+  });
+}

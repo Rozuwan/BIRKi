@@ -1,0 +1,40 @@
+meta {
+  name: 20 Create Product Duplicate Sku
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/api/products
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerToken}}
+}
+
+body:json {
+  {
+    "name": "Duplicate-SKU-{{runId}}",
+    "sku": "  sku-{{runId}}-a  ",
+    "category": "{{categoryId}}",
+    "costPrice": 1,
+    "sellingPrice": 2
+  }
+}
+
+script:pre-request {
+  if (!bru.getVar("managerToken")) throw new Error("Missing managerToken; run 01-setup first");
+  if (!bru.getVar("runId")) throw new Error("Missing runId; run 01-setup first");
+  if (!/^[a-f\d]{24}$/i.test(bru.getVar("categoryId") || "")) throw new Error("Missing or invalid categoryId; run 02-categories first");
+}
+
+script:post-response {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("message", function () {
+    expect(res.body.message).to.equal("SKU already exists");
+  });
+}
